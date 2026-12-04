@@ -105,9 +105,26 @@ export class WebVMRunner {
     });
     const dec = new TextDecoder("utf-8");
     this.cx.setCustomConsole((b) => { this.buf += dec.decode(b, { stream: true }); }, 200, 50);
+    say("Installing GNU awk…");
+    this.gawkNote = "";
+    try {
+      const url = new URL("vendor/gawk-i686", document.baseURI).href;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("HTTP " + res.status + " fetching " + url);
+      const bin = new Uint8Array(await res.arrayBuffer());
+      await this.data.writeFile("/gawk", bin);
+      const inst = await this._exec(
+        "cp /data/gawk /usr/local/bin/gawk && chmod 755 /usr/local/bin/gawk && " +
+        "ln -sf /usr/local/bin/gawk /usr/local/bin/awk && " +
+        "ln -sf /usr/local/bin/gawk /etc/alternatives/awk 2>/dev/null; " +
+        "/usr/local/bin/gawk --version | head -1", "");
+      if (!/GNU Awk/.test(inst.stdout)) throw new Error("installed file did not run: " + (inst.stderr || inst.stdout).trim().slice(0, 200));
+    } catch (e) {
+      this.gawkNote = " · WARNING: GNU awk not installed (" + (e.message || e) + "); awk problems may fail";
+    }
     say("Checking tools…");
-    const r = await this._exec("echo $(bash --version | head -1) '|' $(sed --version | head -1) '|' $( (gawk --version || awk --version) 2>&1 | head -1)", "");
-    this.info = r.stdout.trim();
+    const r = await this._exec("echo $(bash --version | head -1) '|' $(sed --version | head -1) '|' $( (gawk --version 2>&1 || awk --version 2>&1) | head -1)", "");
+    this.info = r.stdout.trim() + this.gawkNote;
     return this.info;
   }
 

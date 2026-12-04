@@ -1,0 +1,10 @@
+gawk-i686 is GNU Awk 5.2.1, built unmodified from the Ubuntu source package
+gawk_5.2.1-2ubuntu0.1 (upstream gawk 5.2.1 plus Ubuntu security patches) as a
+static 32-bit x86 executable so it runs inside the in-browser Debian (CheerpX).
+
+Configure: --host=i686-linux-gnu --disable-extensions --disable-nls
+           --without-readline --without-mpfr   (CC="gcc -m32", LDFLAGS=-static, LIBS=-lm)
+
+GNU Awk is free software under the GNU General Public License v3 or later.
+Source: https://www.gnu.org/software/gawk/  and  https://packages.ubuntu.com/source/noble/gawk
+Licence text: https://www.gnu.org/licenses/gpl-3.0.html

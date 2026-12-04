@@ -40,8 +40,9 @@ No install. Written from the CheerpX documentation (https://cheerpx.io/docs), **
 it in my build environment** (the CheerpX hosts were blocked), so it is untested. If it fails, the
 status bar shows the error and you can change the module/disk URLs in Runner settings. It needs
 HTTPS or localhost; the page enables cross-origin isolation with `coi-serviceworker.js` and reloads once.
-The first load streams the Debian image and can be slow. Check the version line shown in the status bar:
-it should list `gawk`. If it says plain `awk`/mawk, problems using `asort` will fail.
+The first load streams the Debian image and can be slow. The stock image has no GNU awk, so the runner
+copies `vendor/gawk-i686` (GNU Awk 5.2.1, static 32-bit build, see `vendor/GAWK-NOTICE.txt`) into the VM and
+makes it `awk`/`gawk`. The status bar shows the version line; if it says WARNING, the install failed.
 
 ## How reliable are the tests?
 
