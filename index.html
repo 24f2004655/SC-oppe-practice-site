@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>System Commands OPPE Practice</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%230f1419%27/%3E%3Cpath d=%27M7 10l7 6-7 6%27 stroke=%27%235aa9ff%27 stroke-width=%273%27 fill=%27none%27/%3E%3Cpath d=%27M17 23h9%27 stroke=%27%235aa9ff%27 stroke-width=%273%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <header>
+      <h1>OPPE practice</h1>
+      <div id="progress" class="muted"></div>
+    </header>
+    <div id="filters">
+      <input id="f-search" type="search" placeholder="Search problems…" autocomplete="off">
+      <div class="row">
+        <select id="f-term" title="Term"></select>
+        <select id="f-kind" title="Tool">
+          <option value="">All tools</option>
+          <option value="bash">bash</option><option value="sed">sed</option><option value="awk">awk</option>
+        </select>
+        <select id="f-status" title="Status">
+          <option value="">All</option>
+          <option value="todo">To do</option>
+          <option value="done">Solved</option>
+        </select>
+      </div>
+      <label class="check"><input id="f-reliable" type="checkbox"> Only problems whose tests I could verify</label>
+    </div>
+    <nav id="list"></nav>
+    <footer>
+      <button id="btn-export" class="ghost">Export progress</button>
+      <button id="btn-import" class="ghost">Import</button>
+      <input id="file-import" type="file" accept="application/json" hidden>
+    </footer>
+  </aside>
+
+  <main>
+    <div id="runnerbar">
+      <span id="runner-dot" class="dot off"></span>
+      <span id="runner-text">No runner connected</span>
+      <span class="spacer"></span>
+      <button id="btn-runner" class="ghost">Runner settings</button>
+    </div>
+    <div id="content">
+      <div id="welcome">
+        <h2>Pick a problem on the left</h2>
+        <p>Problems come from the System Commands OPPE papers in <code>hashkrish/se2001-notes</code> (22T2, 22T3, 23T1).</p>
+        <p>To run and grade your code you need a runner: use the <b>local helper</b> (real bash/sed/gawk on your machine, instant) or the <b>in-browser Debian</b> option. Open <b>Runner settings</b> at the top right.</p>
+        <p class="muted">Your progress and code are saved in this browser only. Use Export/Import to back them up.</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<dialog id="dlg-runner">
+  <form method="dialog">
+    <h3>Runner</h3>
+    <label class="radio"><input type="radio" name="rtype" value="local"> <b>Local helper</b> <span class="muted">recommended: real GNU tools, instant</span></label>
+    <div class="indent" id="cfg-local">
+      <p class="muted">On your computer (Linux, macOS, or WSL) run <code>python3 oppe_helper.py</code>, then paste its token here.</p>
+      <label>URL <input id="in-url" type="text" value="http://127.0.0.1:8787"></label>
+      <label>Token <input id="in-token" type="password" autocomplete="off"></label>
+    </div>
+    <label class="radio"><input type="radio" name="rtype" value="webvm"> <b>In-browser Debian (WebVM / CheerpX)</b> <span class="muted">no install, slower first load, needs a static host</span></label>
+    <div class="indent" id="cfg-webvm">
+      <label>CheerpX module URL <input id="in-cx" type="text"></label>
+      <label>Disk image URL <input id="in-disk" type="text"></label>
+    </div>
+    <label class="radio"><input type="radio" name="rtype" value="none"> <b>No runner</b> <span class="muted">just read; copy the program and run it yourself</span></label>
+    <div class="actions">
+      <button value="cancel" class="ghost">Cancel</button>
+      <button id="btn-connect" value="ok">Save and connect</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="vendor/marked.min.js"></script>
+<script src="data.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

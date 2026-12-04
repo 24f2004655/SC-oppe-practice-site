@@ -1,0 +1,152 @@
+// Two interchangeable runners. Both expose:
+//   async init(onStatus)  -> prepares the runner, throws on failure
+//   async run(program, stdin) -> { stdout, stderr, code, timeout }
+//   describe() -> short text for the status bar
+
+// ---------------------------------------------------------------------------
+// 1. Local helper: a tiny Python HTTP server (helper/oppe_helper.py) that runs
+//    programs with the machine's real bash / sed / gawk.
+// ---------------------------------------------------------------------------
+export class LocalRunner {
+  constructor(url, token) {
+    this.url = (url || "http://127.0.0.1:8787").replace(/\/+$/, "");
+    this.token = token || "";
+    this.info = null;
+  }
+
+  async _fetch(path, body) {
+    const res = await fetch(this.url + path, {
+      method: body ? "POST" : "GET",
+      headers: { "Content-Type": "application/json", "X-Token": this.token },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (res.status === 401) throw new Error("Helper rejected the token. Copy the token printed when you started the helper.");
+    if (!res.ok) throw new Error("Helper returned HTTP " + res.status);
+    return res.json();
+  }
+
+  async init(onStatus) {
+    onStatus && onStatus("Connecting to the local helper…");
+    try {
+      this.info = await this._fetch("/ping");
+    } catch (e) {
+      if (e instanceof TypeError) {
+        throw new Error("Cannot reach the helper at " + this.url + ". Is it running? (python3 oppe_helper.py)");
+      }
+      throw e;
+    }
+    return this.info;
+  }
+
+  describe() {
+    if (!this.info) return "local helper";
+    const i = this.info;
+    return `local helper · ${i.bash || "bash ?"} · ${i.sed || "sed ?"} · ${i.awk || "awk ?"}`;
+  }
+
+  async run(program, stdin) {
+    return this._fetch("/run", { program, stdin });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 2. In-browser Debian via CheerpX (WebVM). Written from the CheerpX docs
+//    (https://cheerpx.io/docs). The page must be cross-origin isolated
+//    (COOP/COEP); app.js loads coi-serviceworker.js for that on static hosts.
+// ---------------------------------------------------------------------------
+export const WEBVM_DEFAULTS = {
+  cx: "https://cxrtnc.leaningtech.com/1.2.8/cx.esm.js",
+  disk: "wss://disks.webvm.io/debian_large_20230522_5044875331.ext2",
+};
+
+export class WebVMRunner {
+  constructor(cfg) {
+    this.cfg = Object.assign({}, WEBVM_DEFAULTS, cfg || {});
+    this.cx = null;
+    this.data = null;
+    this.buf = "";
+    this.counter = 0;
+    this.info = null;
+    this.queue = Promise.resolve();
+  }
+
+  async init(onStatus) {
+    const say = (m) => onStatus && onStatus(m);
+    if (!window.crossOriginIsolated) {
+      throw new Error("This page is not cross-origin isolated yet (SharedArrayBuffer is required). Reload once; if it persists your host/browser blocks the service worker.");
+    }
+    say("Loading CheerpX…");
+    let CheerpX;
+    try {
+      CheerpX = await import(this.cfg.cx);
+    } catch (e) {
+      throw new Error(`Could not load CheerpX from ${this.cfg.cx}. Check your connection, any content blocker, or the URL in Runner settings. (${e.message || e})`);
+    }
+    say("Opening the Debian disk image (first load streams it, this can take a while)…");
+    let cloud;
+    try {
+      cloud = await CheerpX.CloudDevice.create(this.cfg.disk);
+    } catch (e) {
+      throw new Error(`Could not open the disk image ${this.cfg.disk}. (${e.message || e})`);
+    }
+    const idb = await CheerpX.IDBDevice.create("oppe-practice-block");
+    const overlay = await CheerpX.OverlayDevice.create(cloud, idb);
+    this.data = await CheerpX.DataDevice.create();
+    say("Booting Linux…");
+    this.cx = await CheerpX.Linux.create({
+      mounts: [
+        { type: "ext2", path: "/", dev: overlay },
+        { type: "dir", path: "/data", dev: this.data },
+        { type: "devs", path: "/dev" },
+        { type: "devpts", path: "/dev/pts" },
+        { type: "proc", path: "/proc" },
+        { type: "sys", path: "/sys" },
+      ],
+    });
+    const dec = new TextDecoder("utf-8");
+    this.cx.setCustomConsole((b) => { this.buf += dec.decode(b, { stream: true }); }, 200, 50);
+    say("Checking tools…");
+    const r = await this._exec("echo $(bash --version | head -1) '|' $(sed --version | head -1) '|' $( (gawk --version || awk --version) 2>&1 | head -1)", "");
+    this.info = r.stdout.trim();
+    return this.info;
+  }
+
+  describe() {
+    return "in-browser Debian" + (this.info ? " · " + this.info : "");
+  }
+
+  async _exec(shellCommand, stdin, timeoutSec = 10) {
+    const n = ++this.counter;
+    const tag = "OPPE" + Date.now().toString(36) + n;
+    await this.data.writeFile(`/cmd${n}.sh`, shellCommand);
+    await this.data.writeFile(`/in${n}.txt`, stdin);
+    this.buf = "";
+    const wrapper =
+      `mkdir -p /tmp/w${n} && cd /tmp/w${n} && ` +
+      `( timeout ${timeoutSec} bash /data/cmd${n}.sh < /data/in${n}.txt > out.txt 2> err.txt; echo $? > rc.txt ); ` +
+      `printf '\\n${tag}_OUT\\n'; cat out.txt; printf '\\n${tag}_ERR\\n'; cat err.txt; printf '\\n${tag}_RC\\n'; cat rc.txt; printf '\\n${tag}_END\\n'`;
+    await this.cx.run("/bin/bash", ["-c", wrapper], {
+      env: ["HOME=/root", "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "LANG=C"],
+      cwd: "/tmp", uid: 0, gid: 0,
+    });
+    const text = this.buf.replace(/\r\n/g, "\n");
+    const pick = (a, b) => {
+      const i = text.lastIndexOf(`\n${tag}_${a}\n`);
+      const j = text.lastIndexOf(`\n${tag}_${b}\n`);
+      if (i < 0 || j < 0 || j < i) return "";
+      return text.slice(i + a.length + tag.length + 3, j);
+    };
+    const rc = parseInt(pick("RC", "END").trim(), 10);
+    return { stdout: pick("OUT", "ERR"), stderr: pick("ERR", "RC"), code: isNaN(rc) ? -1 : rc, timeout: rc === 124 };
+  }
+
+  run(program, stdin) {
+    // serialise: the VM has one console buffer
+    this.queue = this.queue.then(async () => {
+      // clean up state that root-path problems leave behind between tests
+      const pre = "rm -rf /potato_recipes /todo.txt /newdir /a /b /file 2>/dev/null\n";
+      return this._exec(pre + program, stdin);
+    });
+    return this.queue;
+  }
+}
