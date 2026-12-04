@@ -108,8 +108,12 @@ export class WebVMRunner {
     say("Installing GNU awk…");
     this.gawkNote = "";
     try {
-      const url = new URL("vendor/gawk-i686", document.baseURI).href;
-      const res = await fetch(url);
+      let url = new URL("vendor/gawk-i686", document.baseURI).href;
+      let res = await fetch(url);
+      if (!res.ok) {
+        url = new URL("gawk-i686", document.baseURI).href; // flat layout fallback
+        res = await fetch(url);
+      }
       if (!res.ok) throw new Error("HTTP " + res.status + " fetching " + url);
       const bin = new Uint8Array(await res.arrayBuffer());
       await this.data.writeFile("/gawk", bin);
