@@ -1,4 +1,5 @@
 import { LocalRunner, WebVMRunner, WEBVM_DEFAULTS } from "./runner.js";
+import { highlight } from "./highlight.js";
 
 const P = window.PROBLEMS || [];
 const $ = (s, r = document) => r.querySelector(s);
@@ -172,11 +173,21 @@ function openProblem(id) {
   const editor = `
     <div class="editor">
       <h3>Your answer</h3>
-      ${p.prefix ? `<pre class="ctx"><code>${esc(p.prefix)}</code></pre>` : ""}
-      <textarea id="code" class="code ${hasWrapper ? "" : "solo"}" spellcheck="false" autocomplete="off" autocapitalize="off"
-        placeholder="${p.kind === "sed" ? "Write your sed script here" : p.kind === "awk" ? "Write your awk script here" : "Write your bash code here"}">${esc(starterFor(p))}</textarea>
-      ${p.suffix ? `<pre class="ctx bottom"><code>${esc(p.suffix)}</code></pre>` : ""}
-      ${hasWrapper ? '<div class="muted" style="font-size:12.5px">The grey lines above and below are added around your answer, as in the exam.</div>' : ""}
+      <div class="win">
+        <div class="win-bar"><i></i><i></i><i></i><span class="fname">${esc(fileName(p))}</span><span class="spacer"></span><span>${esc(p.kind)}</span></div>
+        ${p.prefix ? `<pre class="ctxblock">${esc(p.prefix)}</pre>` : ""}
+        <div class="ed">
+          <div class="gutter" id="gutter" aria-hidden="true"></div>
+          <div class="ed-main">
+            <pre class="hl" aria-hidden="true"><code id="hl"></code></pre>
+            <textarea id="code" class="code-ta" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"
+              placeholder="${p.kind === "sed" ? "Write your sed script here" : p.kind === "awk" ? "Write your awk script here" : "Write your bash code here"}">${esc(starterFor(p))}</textarea>
+          </div>
+        </div>
+        ${p.suffix ? `<pre class="ctxblock">${esc(p.suffix)}</pre>` : ""}
+        <div class="win-foot"><span id="pos">Ln 1, Col 1</span><span>Spaces: 4</span><span class="spacer"></span><span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> run public tests</span></div>
+      </div>
+      ${hasWrapper ? '<div class="hint">The dimmed "exam" lines are added around your answer, as in the exam.</div>' : ""}
       <div class="btnrow">
         <button id="b-pub" data-needs-runner>Run public tests</button>
         <button id="b-all" class="ghost" data-needs-runner>Run all tests</button>
@@ -190,8 +201,8 @@ function openProblem(id) {
     </div>
     <div class="own">
       <h3>Try your own input</h3>
-      <div class="muted" style="font-size:12.5px">Type any input (it is sent as standard input). The site runs your answer and the reference solution on it and shows where they differ. Useful when a problem has no tests or you want to try an edge case.${p.state === "fail" || p.state === "partial" ? " <b>The reference solution is unreliable for this problem, so a difference does not prove your answer is wrong.</b>" : ""}</div>
-      <textarea id="own-in" class="code solo own-in" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Standard input for the program (can be empty)"></textarea>
+      <div class="hint">Type any input (it is sent as standard input). The site runs your answer and the reference solution on it and shows where they differ. Useful when a problem has no tests or you want to try an edge case.${p.state === "fail" || p.state === "partial" ? " <b>The reference solution is unreliable for this problem, so a difference does not prove your answer is wrong.</b>" : ""}</div>
+      <textarea id="own-in" class="code own-in" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Standard input for the program (can be empty)"></textarea>
       <div class="btnrow">
         <select id="own-load" title="Fill the box from a test or from the statement"><option value="">Load an input…</option></select>
         <button id="own-run" class="ghost" data-needs-runner>Run mine</button>
@@ -229,6 +240,7 @@ function openProblem(id) {
 
   renderTests(p, null);
   const ta = $("#code");
+  const refresh = setupEditor(ta, p);
   ta.addEventListener("input", () => { store.code[p.id] = ta.value; save(); });
   ta.addEventListener("keydown", (e) => {
     if (e.key === "Tab" && !e.shiftKey) {
@@ -262,6 +274,45 @@ function openProblem(id) {
   setRunnerBar(runnerState, $("#runner-text").textContent);
   renderList();
   const act = $("#list .item.active"); if (act && act.scrollIntoView) act.scrollIntoView({ block: "nearest" });
+}
+
+const FILES = { bash: "script.sh", sed: "script.sed", awk: "script.awk" };
+function fileName(p) {
+  const m = /saved as ([\w.-]+)/.exec(p.prefix || "");
+  return m ? m[1] : FILES[p.kind] || "script.sh";
+}
+
+// line numbers + syntax highlighting overlay behind the transparent textarea
+const LH = 21, PAD = 10;
+function setupEditor(ta, p) {
+  const hl = $("#hl"), gut = $("#gutter"), pos = $("#pos");
+  const paint = () => {
+    const v = ta.value;
+    hl.innerHTML = highlight(v, p.kind) + (v.endsWith("\n") ? " " : "");
+    const n = v.split("\n").length;
+    const rows = Math.max(n, 9);
+    ta.style.height = Math.min(rows, 30) * LH + 2 * PAD + 12 + "px";
+    const cur = v.slice(0, ta.selectionStart).split("\n").length;
+    let g = "";
+    for (let i = 1; i <= Math.max(rows, 9); i++) g += `<div${i === cur ? ' class="cur"' : ""}>${i}</div>`;
+    gut.innerHTML = g;
+    status();
+  };
+  const sync = () => {
+    hl.style.transform = `translate(${-ta.scrollLeft}px, ${-ta.scrollTop}px)`;
+    gut.scrollTop = ta.scrollTop;
+  };
+  const status = () => {
+    const s = ta.value.slice(0, ta.selectionStart).split("\n");
+    pos.textContent = `Ln ${s.length}, Col ${s[s.length - 1].length + 1}`;
+    gut.querySelectorAll(".cur").forEach((x) => x.classList.remove("cur"));
+    const el = gut.children[s.length - 1]; if (el) el.classList.add("cur");
+  };
+  ta.addEventListener("input", paint);
+  ta.addEventListener("scroll", sync);
+  ["keyup", "click", "focus"].forEach((ev) => ta.addEventListener(ev, status));
+  paint(); sync();
+  return paint;
 }
 
 function flash(sel, text) {
@@ -492,6 +543,22 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "j" || e.key === "k") { const n = neighbours(current); const t = e.key === "j" ? n.next : n.prev; if (t) openProblem(t.id); }
 });
 ["#f-search", "#f-term", "#f-kind", "#f-status", "#f-reliable"].forEach((s) => $(s).addEventListener("input", renderList));
+
+// ---------------------------------------------------------------- theme
+const THEME_KEY = "oppe-theme";
+function applyTheme(t) {
+  const eff = t === "auto" ? (matchMedia("(prefers-color-scheme: light)").matches ? "daylight" : "midnight") : t;
+  document.documentElement.dataset.theme = eff;
+  const sel = $("#theme"); if (sel) sel.value = t;
+}
+let themePref = "auto";
+try { themePref = localStorage.getItem(THEME_KEY) || "auto"; } catch (e) { /* ignore */ }
+applyTheme(themePref);
+$("#theme").addEventListener("change", (e) => {
+  themePref = e.target.value; applyTheme(themePref);
+  try { localStorage.setItem(THEME_KEY, themePref); } catch (err) { /* ignore */ }
+});
+matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => { if (themePref === "auto") applyTheme("auto"); });
 
 fillTermFilter();
 renderList();

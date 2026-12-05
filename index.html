@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>System Commands OPPE Practice</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%230f1419%27/%3E%3Cpath d=%27M7 10l7 6-7 6%27 stroke=%27%235aa9ff%27 stroke-width=%273%27 fill=%27none%27/%3E%3Cpath d=%27M17 23h9%27 stroke=%27%235aa9ff%27 stroke-width=%273%27/%3E%3C/svg%3E">
+<script>try{var t=localStorage.getItem("oppe-theme")||"auto";if(t==="auto")t=matchMedia("(prefers-color-scheme: light)").matches?"daylight":"midnight";document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,7 +13,7 @@
 <div id="app">
   <aside id="sidebar">
     <header>
-      <h1>OPPE practice</h1>
+      <h1>oppe-practice</h1>
       <div id="progress" class="muted"></div>
       <div id="bar"><i></i></div>
     </header>
@@ -46,11 +47,18 @@
       <span id="runner-dot" class="dot off"></span>
       <span id="runner-text">No runner connected</span>
       <span class="spacer"></span>
+      <select id="theme" title="Theme" aria-label="Theme">
+        <option value="auto">Theme: auto</option>
+        <option value="midnight">Midnight</option><option value="daylight">Daylight</option>
+        <option value="dracula">Dracula</option><option value="nord">Nord</option>
+        <option value="solarized">Solarized dark</option><option value="gruvbox">Gruvbox</option>
+        <option value="terminal">Terminal green</option>
+      </select>
       <button id="btn-runner" class="ghost">Runner settings</button>
     </div>
     <div id="content">
       <div id="welcome">
-        <h2>Pick a problem on the left</h2>
+        <h2>pick a problem</h2>
         <p>Two sources: the OPPE papers in <code>hashkrish/se2001-notes</code> (22T2 to 25T2), and the input/output practice questions from the course VM (<b>Course VM</b>: oppe-practice, NPPE, PPA and the sed/awk/grep/bash question sets). Pick a problem on the left, or press <kbd>j</kbd> / <kbd>k</kbd> to move between them.</p>
         <p>To run and grade your code you need a runner: use the <b>local helper</b> (real bash/sed/gawk on your machine, instant) or the <b>in-browser Debian</b> option. Open <b>Runner settings</b> at the top right.</p>
         <p class="muted">Your progress and code are saved in this browser only. Use Export/Import to back them up.</p>
