@@ -348,6 +348,4 @@ kbd { font-size: 11.5px; padding: 1px 6px; border: 1px solid var(--line); border
 a.btnlink { font: 500 12.5px var(--sans); text-decoration: none; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; white-space: nowrap; }
 a.btnlink:hover { border-color: var(--accent); background: var(--panel2); }
 #sidebar header { position: relative; }
-#sidebar a.front-link { position: absolute; right: 14px; top: 14px; font: 12px var(--mono); color: var(--muted); text-decoration: none; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; }
-#sidebar a.front-link:hover { color: var(--text); border-color: var(--accent); }
 @media (max-width: 800px) { #link-front { display: none; } }
