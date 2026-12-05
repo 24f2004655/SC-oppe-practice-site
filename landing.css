@@ -66,3 +66,10 @@ body { overflow: auto; }
 .hero .lead { animation-delay: .06s; } .hero .cta { animation-delay: .12s; } .hero .made { animation-delay: .18s; }
 .feat > div, .weeks a, .nums > div, .steps > div { transition: transform .18s var(--ease), border-color .18s, background-color .18s; }
 .feat > div:hover, .weeks a:hover, .nums > div:hover { transform: translateY(-2px); }
+@media (max-width: 560px) {
+  .l-nav { gap: 8px; }
+  .l-nav .logo { font-size: 14.5px; }
+  .l-nav .themesel { width: 84px !important; max-width: 84px !important; padding-inline: 8px 20px !important; }
+  .l-nav .btn .lg { display: none; }
+}
+@media (max-width: 345px) { .l-nav .logo { font-size: 12.5px; } .l-nav .themesel { width: 70px !important; max-width: 70px !important; } }

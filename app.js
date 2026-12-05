@@ -779,7 +779,10 @@ window.addEventListener("hashchange", () => {
 updateExamBar();
 const first = decodeURIComponent((location.hash || "").slice(1));
 if (first.startsWith("notes-")) openNotes(first.slice(6));
-if (first.startsWith("topic-") && TOPICS[first.slice(6)]) { $("#f-topic").value = first.slice(6); $("#f-status").value = "todo"; renderList(); const f0 = visible()[0]; if (f0) openProblem(f0.id); }
+if (first.startsWith("topic-") && TOPICS[first.slice(6)]) { $("#f-topic").value = first.slice(6); $("#f-status").value = ""; renderList(); const f0 = visible()[0]; if (f0) openProblem(f0.id); }
 if (first && P.some((p) => p.id === first)) openProblem(first);
 else if (!first.startsWith("notes-") && !first.startsWith("topic-")) renderHome(true);
 if (store.runner.type !== "none") connectRunner();
+
+// touch: tap the (i) to open or close its explanation
+document.addEventListener("click", e => { const t = e.target.closest(".tip"); document.querySelectorAll(".tip.open").forEach(x => { if (x !== t) x.classList.remove("open"); }); if (t) t.classList.toggle("open"); });
