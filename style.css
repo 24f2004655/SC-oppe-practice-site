@@ -328,3 +328,7 @@ kbd { font-size: 11.5px; padding: 1px 6px; border: 1px solid var(--line); border
   #welcome h2 { font-size: 22px; }
 }
 @media (max-width: 560px) { #runner-dot.ok + #runner-text { display: none; } #runnerbar { justify-content: space-between; } #theme { margin-left: auto; } }
+
+#sidebar h1 a.logo-link { color: inherit; text-decoration: none; }
+#sidebar h1 a.logo-link:hover { color: var(--accent); }
+@media (max-width: 560px) { #btn-home { display: none; } }

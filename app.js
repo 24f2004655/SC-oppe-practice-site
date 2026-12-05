@@ -668,9 +668,7 @@ function renderHome(auto) {
   document.querySelectorAll("[data-topic]").forEach((b) => { b.onclick = () => { $("#f-topic").value = b.dataset.topic; $("#f-status").value = "todo"; renderList(); const f = visible()[0]; if (f) openProblem(f.id); document.body.classList.add("nav-open"); }; });
   document.body.classList.remove("nav-open");
 }
-$("#sidebar h1").onclick = () => renderHome();
-$("#sidebar h1").style.cursor = "pointer";
-$("#sidebar h1").title = "Home";
+$("#btn-home").onclick = () => renderHome();
 for (const id of ["#btn-about", "#btn-about2"]) $(id).onclick = () => $("#dlg-about").showModal();
 
 // ---------------------------------------------------------------- notes
