@@ -20,14 +20,12 @@
     <div id="filters">
       <input id="f-search" type="search" placeholder="Search problems…" autocomplete="off">
       <div class="row">
-        <select id="f-term" title="Set"></select>
-        <select id="f-kind" title="Tool">
+        <select id="f-term" title="Paper / set" aria-label="Paper or set"></select>
+        <select id="f-kind" title="Tool" aria-label="Tool">
           <option value="">All tools</option>
           <option value="bash">bash</option><option value="sed">sed</option><option value="awk">awk</option>
         </select>
-      </div>
-      <div class="row">
-        <select id="f-topic" title="Topic (detected from the problem; matches the course weeks)">
+        <select id="f-topic" title="Topic (matches the course weeks)" aria-label="Topic">
           <option value="">All topics</option>
           <option value="basics">Weeks 1-3 · files, links, redirection</option>
           <option value="grep">Week 4 · grep, regex, find</option>
@@ -35,7 +33,7 @@
           <option value="sed">Week 8 · sed</option>
           <option value="awk">Week 9 · awk</option>
         </select>
-        <select id="f-status" title="Status">
+        <select id="f-status" title="Status" aria-label="Status">
           <option value="">Any status</option>
           <option value="todo">To do</option>
           <option value="done">Solved</option>
@@ -53,8 +51,9 @@
     </div>
     <nav id="list"></nav>
     <footer>
-      <button id="btn-export" class="ghost">Export progress</button>
+      <button id="btn-export" class="ghost" title="Download your progress and code as a file">Export</button>
       <button id="btn-import" class="ghost">Import</button>
+      <button id="btn-about2" class="ghost" title="About, privacy and credits">About</button>
       <input id="file-import" type="file" accept="application/json" hidden>
     </footer>
   </aside>
@@ -71,21 +70,32 @@
         <option value="dracula">Dracula</option><option value="nord">Nord</option>
         <option value="solarized">Solarized dark</option><option value="gruvbox">Gruvbox</option>
         <option value="terminal">Terminal green</option>
-        <option value="paper">Paper (light)</option><option value="solarlight">Solarized light</option>
+        <option value="paper">Paper</option><option value="solarlight">Solar light</option>
       </select>
-      <button id="btn-runner" class="ghost">Runner settings</button>
+      <button id="btn-runner" class="ghost">Runner</button>
+      <button id="btn-about" class="ghost" title="About, privacy and credits" aria-label="About">?</button>
     </div>
     <div id="exambar" hidden></div>
     <div id="content">
-      <div id="welcome">
-        <h2>pick a problem</h2>
-        <p>Two sources: the OPPE papers in <code>hashkrish/se2001-notes</code> (22T2 to 25T2), and the input/output practice questions from the course VM (<b>Course VM</b>: oppe-practice, NPPE, PPA and the sed/awk/grep/bash question sets). Pick a problem on the left, or press <kbd>j</kbd> / <kbd>k</kbd> to move between them.</p>
-        <p>To run and grade your code you need a runner: use the <b>local helper</b> (real bash/sed/gawk on your machine, instant) or the <b>in-browser Debian</b> option. Open <b>Runner settings</b> at the top right.</p>
-        <p class="muted">Your progress and code are saved in this browser only. Use Export/Import to back them up.</p>
-      </div>
+      <div id="welcome"></div>
     </div>
   </main>
 </div>
+
+<dialog id="dlg-about">
+  <form method="dialog" class="about">
+    <h3>About this site</h3>
+    <p>A free practice site for the IITM BS <b>System Commands</b> OPPE: real past questions, a real shell to run your answers, tests, timed exams and short notes. It is an unofficial student project and is not affiliated with IIT Madras.</p>
+    <h4>Where the questions come from</h4>
+    <p>OPPE papers (22T2 to 25T2) come from the public repository <a href="https://github.com/hashkrish/se2001-notes" target="_blank" rel="noopener">hashkrish/se2001-notes</a>; the input/output practice questions are from the course VM. The question text belongs to its original authors. Reference solutions come from those sources, or are written by me where they were missing or wrong; tests I wrote are labelled on each problem. Where a question could not be checked automatically it says so.</p>
+    <h4>Privacy</h4>
+    <p>No accounts, no tracking, no analytics. Your progress and code stay in this browser (Export saves a backup file). Code you run is sent only to the runner you choose: a helper on your own computer, or a Debian running inside your browser tab.</p>
+    <h4>Keys</h4>
+    <p><kbd>Ctrl</kbd>+<kbd>Enter</kbd> run public tests &nbsp; <kbd>j</kbd> / <kbd>k</kbd> next / previous problem</p>
+    <p class="muted">Source: <a href="https://github.com/24f2004655/SC-oppe-practice-site" target="_blank" rel="noopener">24f2004655/SC-oppe-practice-site</a>. Found a wrong test? Open an issue there.</p>
+    <div class="actions"><button value="ok">Close</button></div>
+  </form>
+</dialog>
 
 <dialog id="dlg-exam">
   <form method="dialog" id="exam-form">
@@ -124,9 +134,9 @@
 </dialog>
 
 <script src="vendor/marked.min.js" onerror="document.write('<script src=marked.min.js><\/script>')"></script>
-<script src="data.js?v=20261205"></script>
-<script src="data-vm.js?v=20261205" onerror="void 0"></script>
-<script src="notes.js?v=20261205" onerror="void 0"></script>
-<script type="module" src="app.js?v=20261205"></script>
+<script src="data.js?v=20261205b"></script>
+<script src="data-vm.js?v=20261205b" onerror="void 0"></script>
+<script src="notes.js?v=20261205b" onerror="void 0"></script>
+<script type="module" src="app.js?v=20261205b"></script>
 </body>
 </html>

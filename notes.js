@@ -1,7 +1,7 @@
 // Concept notes shown in the "Notes" panel. Written for this site; topics follow the course weeks.
 window.NOTES = [
   {
-    id: "basics", title: "Redirection, pipes, files and links", weeks: "Weeks 1-3",
+    id: "basics", short: "Files & links", title: "Redirection, pipes, files and links", weeks: "Weeks 1-3",
     md: `
 **Streams.** Every program has stdin (0), stdout (1), stderr (2).
 
@@ -24,7 +24,7 @@ window.NOTES = [
 **Useful slicing.** \`head -n 5\`, \`tail -n 3\`, \`tail -n +2\` (from line 2), \`cut -d, -f1,3\`, \`cut -c1-10\`, \`wc -l\`.`,
   },
   {
-    id: "grep", title: "Pattern matching: grep, regex and find", weeks: "Week 4",
+    id: "grep", short: "grep & find", title: "Pattern matching: grep, regex and find", weeks: "Week 4",
     md: `
 **grep.** \`grep PATTERN file\` prints matching lines. Options you will use: \`-i\` ignore case, \`-v\` invert, \`-c\` count lines, \`-n\` line numbers, \`-w\` whole word, \`-o\` print only the matched part, \`-E\` extended regex (same as \`egrep\`), \`-r\` recurse, \`-q\` quiet (use the exit status), \`-F\` fixed string, \`-f file\` patterns from a file.
 
@@ -46,7 +46,7 @@ window.NOTES = [
 **find.** \`find DIR -name '*.txt' -type f\`. Tests: \`-type f|d|l\`, \`-name\`, \`-iname\`, \`-size +1M\`, \`-mtime -2\`, \`-perm -o=rwx\`, \`-maxdepth 1\`. Act on results: \`-exec cmd {} \\;\`, or \`find ... -print0 | xargs -0 cmd\`. \`-printf '%f\\n'\` prints just the file name.`,
   },
   {
-    id: "script", title: "Bash scripting: variables, arguments, loops, functions", weeks: "Weeks 5-7",
+    id: "script", short: "Scripting", title: "Bash scripting: variables, arguments, loops, functions", weeks: "Weeks 5-7",
     md: `
 **Variables.** \`name=value\` with no spaces; read with \`$name\` or \`\${name}\`. Always quote: \`"$name"\`. Command output: \`x=$(date +%Y)\`. Arithmetic: \`n=$((n + 1))\`. \`export V\` passes it to child programs.
 
@@ -82,7 +82,7 @@ r=$(add 2 3)        # capture what it prints
 **Debug.** \`bash -x script.sh\` shows each command as it runs.`,
   },
   {
-    id: "textutils", title: "Text utilities that save you from sed and awk", weeks: "Weeks 4-7",
+    id: "textutils", short: "Text tools", title: "Text utilities that save you from sed and awk", weeks: "Weeks 4-7",
     md: `
 - \`sort\` (\`-n\` numeric, \`-r\` reverse, \`-u\` unique, \`-k2,2\` by field 2, \`-t,\` field separator). Sorting order depends on the locale.
 - \`uniq\` only collapses **adjacent** duplicates, so \`sort | uniq\`. \`uniq -c\` counts, \`uniq -d\` shows duplicated lines.
@@ -93,7 +93,7 @@ r=$(add 2 3)        # capture what it prints
 - Common pattern: **count frequencies** \`... | sort | uniq -c | sort -rn | head -5\`.`,
   },
   {
-    id: "sed", title: "sed: the stream editor", weeks: "Week 8",
+    id: "sed", short: "sed", title: "sed: the stream editor", weeks: "Week 8",
     md: `
 sed reads a line, runs your commands on it, prints it. \`sed -n\` stops the automatic printing; \`-E\` enables extended regex (use it: \`(a|b)\`, \`+\`, \`()\` without backslashes); \`-i\` edits the file.
 
@@ -116,7 +116,7 @@ sed reads a line, runs your commands on it, prints it. \`sed -n\` stops the auto
 **Tips.** Use another delimiter when the pattern has slashes: \`s|/usr|/opt|\`. A sed script file can hold one command per line; run it with \`sed -f script.sed\`.`,
   },
   {
-    id: "awk", title: "awk: fields, patterns and arrays", weeks: "Week 9",
+    id: "awk", short: "awk", title: "awk: fields, patterns and arrays", weeks: "Week 9",
     md: `
 awk splits each line into fields \`$1 $2 ...\` (\`$0\` is the whole line, \`NF\` the field count, \`NR\` the line number). A program is a list of \`pattern { action }\` pairs.
 
@@ -137,7 +137,7 @@ END { print n + 0, "errors" }            # runs once after input
 - CSV with quoted commas: gawk's \`FPAT\` (for example \`FPAT = "([^,]+)|(\\"[^\\"]+\\")"\`).`,
   },
   {
-    id: "exam", title: "Exam habits", weeks: "All weeks",
+    id: "exam", short: "Exam habits", title: "Exam habits", weeks: "All weeks",
     md: `
 1. **Read the exact output format.** Spaces, trailing newline, ordering and "print nothing else" decide the tests.
 2. **Try your own input** (box on each problem) with an empty file, one line, and the largest case you can imagine.

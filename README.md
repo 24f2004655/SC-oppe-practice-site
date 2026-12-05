@@ -7,6 +7,15 @@ Code and progress are saved in your browser (localStorage); use Export/Import to
 
 Live site: https://24f2004655.github.io/SC-oppe-practice-site/
 
+## Features
+
+- 183 problems with a topic tag (course weeks), filters for failed / unsolved problems, and a random-unsolved button
+- Exam mode: random problems, countdown, no reference solution until you finish
+- Short concept notes per topic (written for this site)
+- Run your answer against public and private tests, or against your own input and compare with the reference
+- 9 themes, keyboard shortcuts, works on a phone
+- Every problem says where its tests come from: the source repo, the statement's sample, or tests I wrote
+
 ## Layout
 
 | Path | What it is |

@@ -54,11 +54,21 @@ const md = (s) => (window.marked ? window.marked.parse(s) : "<pre>" + esc(s) + "
 let runner = null;
 let runnerState = "off";
 
+function compactRunner(text) {
+  if (!/^Runner ready/.test(text)) return text;
+  const v = (re) => (re.exec(text) || [])[1];
+  const kind = /local helper/i.test(text) ? "Local helper" : /webvm|debian|cheerpx/i.test(text) ? "In-browser Debian" : "Runner";
+  const parts = [["bash", v(/bash, version (\d+\.\d+)/)], ["sed", v(/GNU sed\) (\d+\.\d+)/)], ["gawk", v(/GNU Awk (\d+\.\d+)/)]].filter((x) => x[1]).map((x) => x[0] + " " + x[1]);
+  return "Ready · " + kind + (parts.length ? " · " + parts.join(" · ") : "");
+}
 function setRunnerBar(state, text) {
   runnerState = state;
   $("#runner-dot").className = "dot " + state;
-  $("#runner-text").textContent = text;
+  $("#runner-text").textContent = compactRunner(text);
+  $("#runner-text").title = text;
+  $("#runner-text").dataset.full = text;
   document.querySelectorAll("[data-needs-runner]").forEach((b) => { b.disabled = state !== "ok"; });
+  if ($("#welcome") && typeof renderHome === "function" && !current && !$(".notes") && !location.hash) renderHome(true);
 }
 
 async function connectRunner() {
@@ -193,7 +203,8 @@ function starterFor(p) { return store.code[p.id] ?? p.starter ?? ""; }
 function openProblem(id) {
   const p = P.find((x) => x.id === id);
   if (!p) return;
-  current = id;
+  current = id; store.lastOpen = id; save();
+  document.title = probLabel(p) + " · " + (p.term || "").toUpperCase() + " · SC OPPE practice";
   try { history.replaceState(null, "", "#" + id); } catch (e) { /* ignore */ }
   const rel = p.state === "pass";
   const notices = [];
@@ -318,7 +329,7 @@ function openProblem(id) {
     $("#b-sol").textContent = "Hide reference solution";
   };
   setupOwn(p);
-  setRunnerBar(runnerState, $("#runner-text").textContent);
+  setRunnerBar(runnerState, $("#runner-text").dataset.full || $("#runner-text").textContent);
   renderList();
   const act = $("#list .item.active"); if (act && act.scrollIntoView) act.scrollIntoView({ block: "nearest" });
 }
@@ -606,6 +617,62 @@ let searchTimer = 0;
 $("#f-search").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(renderList, 120); });
 ["#f-term", "#f-kind", "#f-topic", "#f-status", "#f-reliable"].forEach((s) => $(s).addEventListener("input", renderList));
 
+// ---------------------------------------------------------------- home
+function renderHome(auto) {
+  if (!auto) {
+    current = null; renderList();
+    document.title = "System Commands OPPE practice";
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* ignore */ }
+  }
+  const total = P.length, solved = P.filter((p) => store.done[p.id]).length;
+  const retry = P.filter((p) => { const l = lastOf(p); return l && l.pass < l.total && !store.done[p.id]; });
+  const last = P.find((p) => p.id === store.lastOpen);
+  const ex = (store.examHistory || []).slice(-1)[0];
+  const rows = Object.keys(TOPICS).map((k) => {
+    const items = P.filter((p) => p.topic === k), s = items.filter((p) => store.done[p.id]).length;
+    return `<button class="trow ghost" data-topic="${k}"><span class="tname"><b>${esc(TOPICS[k][0])}</b> <span class="muted">${esc(TOPICS[k][1])}</span></span><span class="tbar"><i style="width:${items.length ? (100 * s) / items.length : 0}%"></i></span><span class="tcount">${s}/${items.length}</span></button>`;
+  }).join("");
+  const needRunner = runnerState !== "ok";
+  $("#content").innerHTML = `<div id="welcome">
+    <h2>System Commands · OPPE practice</h2>
+    <p class="lead">${total} problems from past OPPE papers and the course VM. Write your answer, run it in a real shell, and check it against the tests.</p>
+    <div class="stats">
+      <div class="stat"><b>${solved}<small> / ${total}</small></b><span>solved</span></div>
+      <div class="stat"><b>${retry.length}</b><span>to retry</span></div>
+      <div class="stat"><b>${ex ? `${ex.passed}<small> / ${ex.total}</small>` : "–"}</b><span>${ex ? "last exam" : "no exam yet"}</span></div>
+    </div>
+    <div class="cta">
+      ${last ? `<button id="h-continue">Continue · ${esc(probLabel(last))}</button>` : `<button id="h-first">Start with the first problem</button>`}
+      <button id="h-random" class="ghost">Random unsolved</button>
+      <button id="h-exam" class="ghost">Exam mode</button>
+      <button id="h-notes" class="ghost">Notes</button>
+    </div>
+    <h3>By topic</h3>
+    <div class="topics">${rows}</div>
+    ${needRunner ? `<div class="setup"><h3>Pick a runner to run your code</h3>
+      <div class="rcards">
+        <button class="rcard ghost" id="h-webvm"><b>In your browser</b><span>No install. A Debian shell runs in this tab; first load takes a minute.</span></button>
+        <button class="rcard ghost" id="h-local"><b>On your computer</b><span>Fastest and exact GNU tools. Run <code>python3 oppe_helper.py</code> (Linux, macOS or WSL).</span></button>
+      </div></div>` : ""}
+    <p class="muted small">Progress and code are saved in this browser only. Use Export in the sidebar to back them up. <a href="#" id="h-about">About and credits</a></p>
+  </div>`;
+  const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
+  on("#h-continue", () => openProblem(last.id));
+  on("#h-first", () => openProblem(visible()[0].id));
+  on("#h-random", () => $("#btn-random").click());
+  on("#h-exam", () => $("#btn-exam").click());
+  on("#h-notes", () => $("#btn-notes").click());
+  on("#h-about", (e) => { e.preventDefault(); $("#dlg-about").showModal(); });
+  on("#h-local", () => openRunnerDialog());
+  on("#h-webvm", () => { store.runner.type = "webvm"; save(); connectRunner(); });
+  document.querySelectorAll("[data-topic]").forEach((b) => { b.onclick = () => { $("#f-topic").value = b.dataset.topic; $("#f-status").value = "todo"; renderList(); const f = visible()[0]; if (f) openProblem(f.id); document.body.classList.add("nav-open"); }; });
+  document.body.classList.remove("nav-open");
+}
+$("#sidebar h1").onclick = () => renderHome();
+$("#sidebar h1").style.cursor = "pointer";
+$("#sidebar h1").title = "Home";
+for (const id of ["#btn-about", "#btn-about2"]) $(id).onclick = () => $("#dlg-about").showModal();
+
 // ---------------------------------------------------------------- notes
 function openNotes(id) {
   const N = window.NOTES || [];
@@ -615,7 +682,7 @@ function openNotes(id) {
   try { history.replaceState(null, "", "#notes-" + n.id); } catch (e) { /* ignore */ }
   $("#content").innerHTML = `<div class="notes"><h2>Notes</h2>
     <div class="muted">Short reminders per topic, grouped like the course weeks. Not a replacement for the lectures.</div>
-    <div class="tabs">${N.map((x) => `<button class="ghost ${x.id === n.id ? "on" : ""}" data-note="${x.id}">${esc(x.title.split(":")[0])}</button>`).join("")}</div>
+    <div class="tabs">${N.map((x) => `<button class="ghost ${x.id === n.id ? "on" : ""}" data-note="${x.id}">${esc(x.short || x.title.split(":")[0])}</button>`).join("")}</div>
     <h3>${esc(n.title)} <span class="muted" style="font-size:13px">· ${esc(n.weeks)}</span></h3>
     <div class="body">${md(n.md)}</div></div>`;
   document.querySelectorAll("[data-note]").forEach((b) => { b.onclick = () => openNotes(b.dataset.note); });
@@ -697,4 +764,5 @@ updateExamBar();
 const first = decodeURIComponent((location.hash || "").slice(1));
 if (first.startsWith("notes-")) openNotes(first.slice(6));
 if (first && P.some((p) => p.id === first)) openProblem(first);
+else if (!first.startsWith("notes-")) renderHome(true);
 if (store.runner.type !== "none") connectRunner();
