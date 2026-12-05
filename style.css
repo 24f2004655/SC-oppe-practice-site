@@ -520,3 +520,21 @@ dialog[open]::backdrop { animation: fadein .2s ease; }
 .made-l { white-space: nowrap; }
 .made.sm .made-t { justify-content: center; }
 .made-foot b { padding: 1px 9px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); }
+
+/* ---------------------------------------------------------------- hexagon theme picker (hexpicker.js) */
+.hexmount { flex: none; display: block; padding: 0 4px 0 0; line-height: 0; }
+.hexstrip { position: relative; }
+.hex { position: absolute; padding: 0; border: 0; background: transparent; cursor: pointer; line-height: 0; border-radius: 8px; filter: none; transition: transform .18s var(--ease), filter .18s; }
+.hex:hover, .hex:focus-visible { transform: translateY(-1px) scale(1.2); z-index: 5; filter: none; }
+.hex:focus-visible { outline: none; }
+.hex .hexline { stroke: color-mix(in srgb, var(--text) 30%, transparent); transition: stroke .15s, stroke-width .15s; }
+.hex:hover .hexline, .hex:focus-visible .hexline { stroke: var(--text); }
+.hex.on { z-index: 4; transform: scale(1.12); }
+.hex.on .hexline { stroke: var(--accent); stroke-width: 2.3; }
+.hextip { position: absolute; left: 50%; top: calc(100% + 9px); transform: translate(-50%, -4px); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .14s, transform .14s var(--ease); z-index: 10;
+  font: 500 12.5px/1 var(--sans); color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; box-shadow: 0 8px 20px -8px rgba(0,0,0,.55); }
+.hex:hover .hextip, .hex:focus-visible .hextip { opacity: 1; transform: translate(-50%, 0); }
+.hexmount ~ .themesel { display: none; }
+@media (max-width: 760px) { .hexmount { display: none; } .hexmount ~ .themesel { display: inline-block; } }
+.hex, .hex svg { pointer-events: none; }
+.hex .hexhit { pointer-events: all; fill: transparent; stroke: none; }
