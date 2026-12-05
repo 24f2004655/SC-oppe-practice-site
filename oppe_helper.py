@@ -8,6 +8,10 @@ matches the course tools. No dependencies beyond Python 3.8+ and bash.
     python3 oppe_helper.py                    # listens on 127.0.0.1:8787
     python3 oppe_helper.py --origin https://YOURNAME.github.io
 
+Hosted mode (Docker / Render / Cloud Run): see Dockerfile and DEPLOY.md. Set
+OPPE_TOKEN (>= 16 chars), OPPE_ORIGINS (comma separated site origins) and
+--host 0.0.0.0 (the container does this); per-run resource limits are applied.
+
 Safety: it only accepts requests that carry the secret token printed at
 start-up, only binds to 127.0.0.1, and only answers browsers whose Origin is
 localhost or the --origin you pass. It still runs whatever code the page sends,
@@ -23,10 +27,42 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
+import time
+try:
+    import resource
+except ImportError:  # Windows
+    resource = None
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 TIMEOUT = 10
 MAX_BODY = 5 * 1024 * 1024
+MAX_OUT = 1024 * 1024          # bytes of stdout / stderr kept per run
+MAX_PARALLEL = int(os.environ.get("OPPE_MAX_PARALLEL", "4"))
+_slots = threading.BoundedSemaphore(MAX_PARALLEL)
+
+
+def _limits():
+    """Applied in the child before exec (POSIX only). Keeps a runaway program from
+    eating the machine: CPU seconds, file size, open files, processes, address space."""
+    if resource is None:
+        return None
+
+    def apply():
+        def lim(kind, value):
+            try:
+                resource.setrlimit(kind, (value, value))
+            except (ValueError, OSError):
+                pass
+        lim(resource.RLIMIT_CPU, TIMEOUT + 2)
+        lim(resource.RLIMIT_FSIZE, MAX_OUT)
+        lim(resource.RLIMIT_NOFILE, 256)
+        lim(resource.RLIMIT_CORE, 0)
+        if os.environ.get("OPPE_HOSTED"):
+            # only in hosted mode: RLIMIT_NPROC is per-user, so it would also hit your own shells locally
+            lim(resource.RLIMIT_NPROC, 128)
+            lim(resource.RLIMIT_AS, 512 * 1024 * 1024)
+    return apply
 
 
 def first_line(cmd):
@@ -49,12 +85,23 @@ def tool_versions():
 
 
 def run_program(program, stdin_text):
+    if not _slots.acquire(timeout=TIMEOUT):
+        return {"stdout": "", "stderr": "server busy, try again in a moment", "code": -1, "timeout": False}
+    try:
+        return _run_program(program, stdin_text)
+    finally:
+        _slots.release()
+
+
+def _run_program(program, stdin_text):
     d = tempfile.mkdtemp(prefix="oppe_")
     path = os.path.join(d, "prog.sh")
     try:
         with open(path, "w", newline="\n") as f:
             f.write(program)
         env = dict(os.environ, LC_ALL="C.UTF-8" if os.name != "nt" else "C", HOME=d)
+        for k in ("OPPE_TOKEN", "OPPE_ORIGINS"):   # never expose the secret to submitted code
+            env.pop(k, None)
         # the course VM's `awk` is gawk; make that true here too (Ubuntu defaults to mawk)
         gawk = shutil.which("gawk")
         if gawk:
@@ -62,24 +109,40 @@ def run_program(program, stdin_text):
             os.mkdir(bindir)
             os.symlink(gawk, os.path.join(bindir, "awk"))
             env["PATH"] = bindir + os.pathsep + env.get("PATH", "")
-        proc = subprocess.Popen(
-            ["bash", path], cwd=d, env=env, stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            start_new_session=True,
-        )
-        try:
-            out, err = proc.communicate(stdin_text.encode(), timeout=TIMEOUT)
+        # output goes to files (size-capped by RLIMIT_FSIZE) rather than pipes held in memory
+        out_path, err_path = os.path.join(d, ".stdout"), os.path.join(d, ".stderr")
+        with open(out_path, "wb") as fo, open(err_path, "wb") as fe:
+            proc = subprocess.Popen(
+                ["bash", path], cwd=d, env=env, stdin=subprocess.PIPE,
+                stdout=fo, stderr=fe,
+                start_new_session=True, preexec_fn=_limits(),
+            )
             timed_out = False
-        except subprocess.TimeoutExpired:
+            try:
+                proc.communicate(stdin_text.encode(), timeout=TIMEOUT)
+            except subprocess.TimeoutExpired:
+                timed_out = True
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except Exception:
+                    proc.kill()
+                proc.communicate()
+            except BrokenPipeError:
+                proc.wait()
+            else:
+                pass
+            # kill anything the program left running in its own process group
             try:
                 os.killpg(proc.pid, signal.SIGKILL)
             except Exception:
-                proc.kill()
-            out, err = proc.communicate()
-            timed_out = True
+                pass
+        with open(out_path, "rb") as f:
+            out = f.read(MAX_OUT)
+        with open(err_path, "rb") as f:
+            err = f.read(4000)
         return {
             "stdout": out.decode(errors="replace"),
-            "stderr": err.decode(errors="replace")[:4000],
+            "stderr": err.decode(errors="replace"),
             "code": proc.returncode,
             "timeout": timed_out,
         }
@@ -127,6 +190,7 @@ def make_handler(token, allowed_origins):
                 self._json(403, {"error": "origin not allowed"})
                 return False
             if not secrets.compare_digest(self.headers.get("X-Token", ""), token):
+                time.sleep(1)  # slows down guessing
                 self._json(401, {"error": "bad token"})
                 return False
             return True
@@ -163,16 +227,30 @@ def make_handler(token, allowed_origins):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--port", type=int, default=8787)
+    ap.add_argument("--host", default=os.environ.get("OPPE_HOST", "127.0.0.1"),
+                    help="bind address (default 127.0.0.1; use 0.0.0.0 only for hosted mode)")
+    ap.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8787")))
     ap.add_argument("--origin", action="append", default=[], help="extra allowed site origin, e.g. https://you.github.io")
     ap.add_argument("--token", default=os.environ.get("OPPE_TOKEN"), help="fixed token (default: random each start)")
     a = ap.parse_args()
+    origins = set(a.origin) | {o.strip() for o in os.environ.get("OPPE_ORIGINS", "").split(",") if o.strip()}
+    public = a.host not in ("127.0.0.1", "localhost", "::1")
+    if public:
+        os.environ["OPPE_HOSTED"] = "1"
+        if not a.token or len(a.token) < 16:
+            sys.exit("Refusing to listen on %s without a strong token: set OPPE_TOKEN to 16+ random characters." % a.host)
+        if not origins:
+            sys.exit("Refusing to listen on %s without OPPE_ORIGINS (e.g. https://you.github.io)." % a.host)
     token = a.token or secrets.token_urlsafe(12)
-    srv = ThreadingHTTPServer(("127.0.0.1", a.port), make_handler(token, set(a.origin)))
+    srv = ThreadingHTTPServer((a.host, a.port), make_handler(token, origins))
     v = tool_versions()
     print("OPPE practice helper")
-    print("  listening on http://127.0.0.1:%d" % a.port)
-    print("  token: %s   <- paste this into the site's runner settings" % token)
+    print("  listening on http://%s:%d%s" % (a.host, a.port, "  (hosted mode)" if public else ""))
+    if public:
+        print("  token: (from OPPE_TOKEN, not printed)")
+        print("  allowed origins: %s" % ", ".join(sorted(origins)))
+    else:
+        print("  token: %s   <- paste this into the site's runner settings" % token)
     print("  bash: %s" % v["bash"])
     print("  sed : %s" % v["sed"])
     print("  awk : %s" % v["awk"])
