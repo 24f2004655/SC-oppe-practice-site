@@ -562,3 +562,7 @@ dialog[open]::backdrop { animation: fadein .2s ease; }
 .backup .brow { display: flex; gap: 8px; }
 .runchip:not(:empty) { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
 .limits { margin: 4px 0 0; line-height: 1.5; }
+a.homebtn { display: inline-grid; place-content: center; width: 34px; height: 30px; padding: 0; }
+a.homebtn svg { display: block; }
+a.homebtn:hover { color: var(--accent); }
+@media (pointer: coarse) { a.homebtn { width: 40px; } }
