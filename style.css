@@ -566,3 +566,8 @@ a.homebtn { display: inline-grid; place-content: center; width: 34px; height: 30
 a.homebtn svg { display: block; }
 a.homebtn:hover { color: var(--accent); }
 @media (pointer: coarse) { a.homebtn { width: 40px; } }
+#link-front { display: inline-flex; align-items: center; justify-content: center; padding: 5px 9px; }
+#runnerbar #link-front { display: inline-flex; }
+#link-front svg { display: block; }
+#link-front { display: inline-grid; place-items: center; width: 34px; height: 30px; padding: 0; } #link-front svg { display: block; }
+@media (pointer: coarse) { #link-front { width: 40px; height: 38px; } }
