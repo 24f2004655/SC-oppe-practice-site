@@ -66,7 +66,7 @@
   <main>
     <div id="runnerbar">
       <button id="btn-menu" title="Show or hide the problem list (Ctrl+B)" class="ghost" aria-label="Show the problem list">☰ Problems</button>
-      <a id="link-front" class="btnlink" href="./" title="Back to the front page">⌂ Home</a>
+      <a id="link-front" class="btnlink" href="./" title="Back to the front page (leaves the practice app)">← Landing</a>
       <button id="btn-home" class="ghost" title="Dashboard: progress and quick actions" aria-label="Dashboard">Dashboard</button>
       <span id="runner-dot" class="dot off"></span>
       <span id="runner-text">No runner connected</span>
@@ -126,6 +126,7 @@
     <div class="indent" id="cfg-webvm">
       <label>CheerpX module URL <input id="in-cx" type="text"></label>
       <label>Disk image URL <input id="in-disk" type="text"></label>
+      <p class="muted small limits"><b>Good to know:</b> the first load takes a minute and is slower than your own machine. It has GNU bash, sed, gawk and tree, but some tools differ from a normal Linux box (for example <code>uname -m</code>). Problems that need root work only with the local helper. Use <b>On your computer</b> for the most exact results.</p>
     </div>
     <label class="radio"><input type="radio" name="rtype" value="none"> <b>No runner</b> <span class="muted">just read; copy the program and run it yourself</span></label>
     <div class="actions">
@@ -136,12 +137,12 @@
 </dialog>
 
 <script src="vendor/marked.min.js" onerror="document.write('<script src=marked.min.js><\/script>')"></script>
-<script src="dropdown.js?v=20261205E"></script>
-<script src="themes.js?v=20261205E"></script>
-<script src="hexpicker.js?v=20261205E"></script>
-<script src="data.js?v=20261205E"></script>
-<script src="data-vm.js?v=20261205E" onerror="void 0"></script>
-<script src="notes.js?v=20261205E" onerror="void 0"></script>
-<script type="module" src="app.js?v=20261205E"></script>
+<script src="dropdown.js?v=20261205F"></script>
+<script src="themes.js?v=20261205F"></script>
+<script src="hexpicker.js?v=20261205F"></script>
+<script src="data.js?v=20261205F"></script>
+<script src="data-vm.js?v=20261205F" onerror="void 0"></script>
+<script src="notes.js?v=20261205F" onerror="void 0"></script>
+<script type="module" src="app.js?v=20261205F"></script>
 </body>
 </html>

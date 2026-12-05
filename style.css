@@ -555,3 +555,10 @@ dialog[open]::backdrop { animation: fadein .2s ease; }
   .tip { width: 26px; height: 26px; }
   .chk, .checkrow label { min-height: 36px; }
 }
+
+.backup { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin: 22px 0 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--panel); }
+.backup > div:first-child { display: grid; gap: 3px; max-width: 520px; }
+.backup.stale { border-color: var(--warn); }
+.backup .brow { display: flex; gap: 8px; }
+.runchip:not(:empty) { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.limits { margin: 4px 0 0; line-height: 1.5; }

@@ -1,4 +1,4 @@
-import { LocalRunner, WebVMRunner, WEBVM_DEFAULTS } from "./runner.js?v=20261205q";
+import { LocalRunner, WebVMRunner, WEBVM_DEFAULTS } from "./runner.js?v=20261205r";
 import { highlight } from "./highlight.js";
 
 const P = window.PROBLEMS || [];
@@ -298,7 +298,11 @@ function openProblem(id) {
   document.body.classList.remove("nav-open");
 
   renderTests(p, null);
-  new MutationObserver(() => { const s = $("#summary .summaryline"), c = $("#runchip"); if (c) { c.textContent = s ? s.textContent.replace(/….*$/, "…") : ""; c.className = "runchip " + (s && s.classList.contains("ok") ? "ok" : s && s.classList.contains("bad") ? "bad" : ""); } }).observe($("#summary"), { childList: true, subtree: true, characterData: true });
+  let wantScroll = false;
+  for (const id of ["#b-pub", "#b-all"]) $(id).addEventListener("click", () => { wantScroll = true; });
+  const toResults = () => { const r = $(".results"); if (r) r.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  $("#runchip").onclick = toResults;
+  new MutationObserver(() => { const s = $("#summary .summaryline"), c = $("#runchip"); if (s && wantScroll && /pass|fail|\d/i.test(s.textContent) && !/…|running/i.test(s.textContent)) { wantScroll = false; const r = $(".results"), b = $(".btnrow"); if (r && b && r.getBoundingClientRect().top > innerHeight * 0.55) toResults(); } if (c) { c.textContent = s ? s.textContent.replace(/….*$/, "…") : ""; c.className = "runchip " + (s && s.classList.contains("ok") ? "ok" : s && s.classList.contains("bad") ? "bad" : ""); } }).observe($("#summary"), { childList: true, subtree: true, characterData: true });
   const ta = $("#code");
   const refresh = setupEditor(ta, p);
   ta.addEventListener("input", () => { store.code[p.id] = ta.value; save(); });
@@ -583,6 +587,8 @@ $("#btn-export").onclick = () => {
   const blob = new Blob([JSON.stringify({ app: "oppe-practice", version: 1, exportedAt: new Date().toISOString(), done: store.done, code: store.code, last: store.last, inputs: store.inputs, examHistory: store.examHistory }, null, 1)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = "oppe-progress.json"; a.click();
+  try { localStorage.setItem("oppe-lastbackup", String(Date.now())); } catch (e) { /* ignore */ }
+  if ($("#backup-card")) renderHome(true);
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 $("#btn-import").onclick = () => $("#file-import").click();
@@ -636,6 +642,15 @@ $("#f-search").addEventListener("input", () => { clearTimeout(searchTimer); sear
 ["#f-term", "#f-kind", "#f-topic", "#f-status", "#f-reliable"].forEach((s) => $(s).addEventListener("input", renderList));
 
 // ---------------------------------------------------------------- home
+function backupCard(solved) {
+  let t = 0; try { t = +localStorage.getItem("oppe-lastbackup") || 0; } catch (e) { /* ignore */ }
+  const when = t ? new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "never";
+  const stale = !t ? solved > 0 : Date.now() - t > 14 * 864e5;
+  return `<div id="backup-card" class="backup${stale ? " stale" : ""}">
+    <div><b>Back up your progress</b><span class="muted small">Your progress and code live only in this browser. Clearing site data or switching browser or device erases them. Last backup: ${when}.</span></div>
+    <div class="brow"><button class="ghost" id="h-export">Export backup</button><button class="ghost" id="h-import">Import backup</button></div>
+  </div>`;
+}
 function renderHome(auto) {
   if (!auto) {
     current = null; renderList();
@@ -672,7 +687,8 @@ function renderHome(auto) {
         <button class="rcard ghost" id="h-webvm"><b>In your browser</b><span>No install. A Debian shell runs in this tab; first load takes a minute.</span></button>
         <button class="rcard ghost" id="h-local"><b>On your computer</b><span>Fastest and exact GNU tools. Run <code>python3 oppe_helper.py</code> (Linux, macOS or WSL).</span></button>
       </div></div>` : ""}
-    <p class="muted small">Progress and code are saved in this browser only. Use Export in the sidebar to back them up. <a href="#" id="h-about">About and credits</a></p>
+    ${backupCard(solved)}
+    <p class="muted small"><a href="#" id="h-about">About and credits</a></p>
   </div>`;
   const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
   on("#h-continue", () => openProblem(last.id));
@@ -680,6 +696,8 @@ function renderHome(auto) {
   on("#h-random", () => $("#btn-random").click());
   on("#h-exam", () => $("#btn-exam").click());
   on("#h-notes", () => $("#btn-notes").click());
+  on("#h-export", () => $("#btn-export").click());
+  on("#h-import", () => $("#btn-import").click());
   on("#h-about", (e) => { e.preventDefault(); $("#dlg-about").showModal(); });
   on("#h-local", () => openRunnerDialog());
   on("#h-webvm", () => { store.runner.type = "webvm"; save(); connectRunner(); });

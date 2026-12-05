@@ -132,9 +132,24 @@ export class WebVMRunner {
     } catch (e) {
       this.gawkNote = " · WARNING: GNU awk not installed (" + (e.message || e) + "); awk problems may fail";
     }
+    say("Installing tree…");
+    this.treeNote = "";
+    try {
+      let res = await fetch(new URL("vendor/tree-i686", document.baseURI).href);
+      if (!res.ok) res = await fetch(new URL("tree-i686", document.baseURI).href);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const tb = new Uint8Array(await res.arrayBuffer());
+      let t64 = "";
+      for (let i = 0; i < tb.length; i += 0x8000) t64 += btoa(String.fromCharCode.apply(null, tb.subarray(i, i + 0x8000)));
+      await this.data.writeFile("/tree.b64", new TextEncoder().encode(t64));
+      const ti = await this._exec("mkdir -p /usr/local/bin && base64 -d /data/tree.b64 > /usr/local/bin/tree && chmod 755 /usr/local/bin/tree && /usr/local/bin/tree --version | head -1", "", 60);
+      if (!/tree v/.test(ti.stdout)) throw new Error((ti.stderr || ti.stdout).trim().slice(0, 120));
+    } catch (e) {
+      this.treeNote = " · tree not installed (" + (e.message || e) + ")";
+    }
     say("Checking tools…");
     const r = await this._exec("echo $(bash --version | head -1) '|' $(sed --version | head -1) '|' $( (gawk --version 2>&1 || awk --version 2>&1) | head -1)", "");
-    this.info = r.stdout.trim() + this.gawkNote;
+    this.info = r.stdout.trim() + this.gawkNote + this.treeNote;
     return this.info;
   }
 

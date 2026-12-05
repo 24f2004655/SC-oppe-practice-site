@@ -8,3 +8,6 @@ Configure: --host=i686-linux-gnu --disable-extensions --disable-nls
 GNU Awk is free software under the GNU General Public License v3 or later.
 Source: https://www.gnu.org/software/gawk/  and  https://packages.ubuntu.com/source/noble/gawk
 Licence text: https://www.gnu.org/licenses/gpl-3.0.html
+
+tree-i686 is `tree` 2.1.1 (GPL-2.0+, Steve Baker et al.), built unmodified from the Ubuntu
+source package tree_2.1.1-2ubuntu3.24.04.2 as a static 32-bit x86 executable (gcc -m32 -static).
