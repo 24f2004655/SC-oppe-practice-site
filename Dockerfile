@@ -3,7 +3,8 @@ FROM debian:bookworm-slim
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      tini python3 bash sed gawk coreutils findutils grep procps util-linux bc file tar gzip unzip \
+      tini python3 bash sed gawk coreutils findutils grep procps util-linux bc file tar gzip unzip tree ncal locales \
+ && sed -i 's/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen && locale-gen \
  && rm -rf /var/lib/apt/lists/*
 
 # run as an unprivileged user (uid 1000 also matches Hugging Face Spaces)

@@ -17,6 +17,14 @@ PAPERS = [
     ("23t1", "oppe1", "set_2.md"),
     ("23t1", "oppe2", "set_1.md"),
     ("23t1", "oppe2", "set_2.md"),
+    ("23t2", "oppe1", "set_1.md"),
+    ("23t2", "oppe1", "set_2.md"),
+    ("23t2", "oppe2", "set_1.md"),
+    ("23t2", "oppe2", "set_2.md"),
+    ("23t3", "oppe1", "set_1.md"),
+    ("23t3", "oppe1", "set_2.md"),
+    ("23t3", "oppe2", "set_1.md"),
+    ("23t3", "oppe2", "set_2.md"),
 ]
 
 FENCE = re.compile(r"^(\s*)(`{3,}|~{3,})(.*)$")

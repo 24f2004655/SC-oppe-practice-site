@@ -6,7 +6,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 
 // ---------------------------------------------------------------- storage
 const KEY = "oppe-practice-v1";
-let store = { done: {}, code: {}, last: {}, inputs: {}, runner: { type: "none", url: "http://127.0.0.1:8787", token: "", cx: WEBVM_DEFAULTS.cx, disk: WEBVM_DEFAULTS.disk } };
+let store = { done: {}, code: {}, last: {}, inputs: {}, collapsed: {}, runner: { type: "none", url: "http://127.0.0.1:8787", token: "", cx: WEBVM_DEFAULTS.cx, disk: WEBVM_DEFAULTS.disk } };
 try {
   const raw = localStorage.getItem(KEY);
   if (raw) {
@@ -83,13 +83,14 @@ function compare(got, exp) {
 }
 
 // ---------------------------------------------------------------- list
-const label = (p) => `${p.term.toUpperCase()} ${p.paper.toUpperCase()}${!p.set || p.set === "set_1" ? "" : " · " + p.set.replace("_", " ")}`;
+const termName = (t) => (t === "vm" ? "Course VM" : t.toUpperCase());
+const label = (p) => p.group || `${p.term.toUpperCase()} ${p.paper.toUpperCase()}${!p.set || p.set === "set_1" ? "" : " · " + p.set.replace("_", " ")}`;
 const probLabel = (p) => (p.section ? p.section + " · " : "") + p.title;
 let current = null;
 
 function fillTermFilter() {
   const terms = [...new Set(P.map((p) => p.term))];
-  $("#f-term").innerHTML = '<option value="">All terms</option>' + terms.map((t) => `<option value="${t}">${t.toUpperCase()}</option>`).join("");
+  $("#f-term").innerHTML = '<option value="">All sets</option>' + terms.map((t) => `<option value="${t}">${termName(t)}</option>`).join("");
 }
 
 function visible() {
@@ -109,20 +110,40 @@ function visible() {
 
 function renderList() {
   const items = visible();
-  let html = "", group = "";
+  const groups = [];
   for (const p of items) {
     const g = label(p);
-    if (g !== group) { group = g; html += `<div class="group">${esc(g)}</div>`; }
-    const warn = p.state === "fail" || p.state === "partial" ? '<span class="badge warn" title="The reference solution did not pass every test here">check</span>'
-      : p.state === "no-tests" ? '<span class="badge" title="No tests available">no tests</span>' : "";
-    html += `<div class="item ${store.done[p.id] ? "done" : ""} ${current === p.id ? "active" : ""}" data-id="${p.id}" tabindex="0" role="button">
-      <span class="tick"></span>
-      <div><div class="t">${esc(probLabel(p))}${p.marks ? ` <span class="muted">(${p.marks})</span>` : ""}</div><div class="s">${esc(p.name)}</div></div>
-      <div>${p.kind !== "bash" ? `<span class="badge">${p.kind}</span> ` : ""}${warn}</div></div>`;
+    let G = groups[groups.length - 1];
+    if (!G || G.name !== g) { G = { name: g, items: [] }; groups.push(G); }
+    G.items.push(p);
   }
-  $("#list").innerHTML = html || '<div class="group">No problems match.</div>';
+  const searching = $("#f-search").value.trim() !== "";
+  let html = "";
+  for (const G of groups) {
+    const solved = G.items.filter((p) => store.done[p.id]).length;
+    const closed = !searching && store.collapsed[G.name] && !G.items.some((p) => p.id === current);
+    html += `<div class="group ${closed ? "closed" : ""}" data-group="${esc(G.name)}" role="button" tabindex="0" aria-expanded="${!closed}">
+      <span class="chev">▾</span><span class="gname">${esc(G.name)}</span><span class="gcount">${solved}/${G.items.length}</span></div>`;
+    if (closed) continue;
+    for (const p of G.items) {
+      const warn = p.state === "fail" || p.state === "partial" ? '<span class="badge warn" title="The reference solution did not pass every test here">check</span>'
+        : p.state === "no-tests" ? '<span class="badge" title="No tests available">no tests</span>' : "";
+      html += `<div class="item ${store.done[p.id] ? "done" : ""} ${current === p.id ? "active" : ""}" data-id="${p.id}" tabindex="0" role="button">
+        <span class="tick"></span>
+        <div><div class="t">${esc(probLabel(p))}${p.marks ? ` <span class="muted">(${p.marks})</span>` : ""}</div><div class="s">${esc(p.name)}</div></div>
+        <div>${p.kind !== "bash" ? `<span class="badge">${p.kind}</span> ` : ""}${warn}</div></div>`;
+    }
+  }
+  $("#list").innerHTML = html || '<div class="empty">No problems match these filters.</div>';
   const solved = P.filter((p) => store.done[p.id]).length;
   $("#progress").textContent = `${solved} / ${P.length} solved · showing ${items.length}`;
+  $("#bar > i").style.width = (P.length ? (100 * solved) / P.length : 0) + "%";
+}
+
+function neighbours(id) {
+  const list = visible();
+  const i = list.findIndex((p) => p.id === id);
+  return { prev: i > 0 ? list[i - 1] : null, next: i >= 0 && i < list.length - 1 ? list[i + 1] : null, pos: i, total: list.length };
 }
 
 // ---------------------------------------------------------------- problem view
@@ -138,7 +159,8 @@ function openProblem(id) {
   if (p.state === "fail" || p.state === "partial")
     notices.push(`<div class="notice"><b>Tests may be unreliable.</b> The reference solution from the source repo passed ${p.refPass} of ${p.refTotal} tests when I ran it with real GNU tools. The wrapper or expected output in the source notes may be incomplete, so a failing test here does not always mean your answer is wrong. ${p.note ? `<br><span class="muted">${esc(p.note)}</span>` : ""}</div>`);
   if (p.solutionBy === "claude")
-    notices.push(`<div class="notice info"><b>Solution by me, not the source.</b> ${esc(p.note)} The tests are the repo's own public test cases.</div>`);
+    notices.push(`<div class="notice info"><b>Solution by me, not the source.</b> ${esc(p.note || "")}</div>`);
+  else if (p.note) notices.push(`<div class="notice info">${esc(p.note)}</div>`);
   if (p.state === "no-tests")
     notices.push('<div class="notice info"><b>No tests in the source.</b> Compare with the sample in the statement and with the reference solution.</div>');
   if (p.tests.some((t) => t.derived))
@@ -179,16 +201,31 @@ function openProblem(id) {
     </div>
     <div class="results"><h3>Tests <span class="muted" id="testcount"></span></h3><div id="summary"></div><div id="tests"></div></div>`;
 
+  const nb = neighbours(p.id);
   $("#content").innerHTML = `
-    <article class="problem">
-      <div class="muted">${esc(label(p))}${p.section ? " · " + esc(p.section) : ""}</div>
-      <h2>${esc(p.title)} ${p.marks ? `<span class="muted" style="font-size:15px">· ${p.marks} marks</span>` : ""}</h2>
+    <article class="problem split">
+      <div class="phead">
+        <div>
+          <div class="muted">${esc(label(p))}${p.section ? " · " + esc(p.section) : ""}</div>
+          <h2>${esc(p.title)} ${p.marks ? `<span class="muted" style="font-size:15px">· ${p.marks} marks</span>` : ""}</h2>
+        </div>
+        <div class="pnav">
+          <button id="b-prev" class="ghost" ${nb.prev ? "" : "disabled"} title="Previous problem in the list">← Prev</button>
+          <span class="muted">${nb.pos >= 0 ? nb.pos + 1 + " / " + nb.total : ""}</span>
+          <button id="b-next" class="ghost" ${nb.next ? "" : "disabled"} title="Next problem in the list">Next →</button>
+        </div>
+      </div>
       <div class="meta">${p.tags.map((t) => `<span class="badge">${esc(t)}</span>`).join("")}
-        ${rel ? '<span class="badge" style="color:var(--ok);border-color:var(--ok)">tests verified</span>' : ""}</div>
-      ${notices.join("")}
-      <div class="statement">${md(p.statement)}</div>
-      ${editor}
+        ${rel ? '<span class="badge ok">tests verified</span>' : ""}
+        ${store.done[p.id] ? '<span class="badge ok">solved</span>' : ""}</div>
+      <div class="cols">
+        <section class="col-l">${notices.join("")}<div class="statement">${md(p.statement)}</div></section>
+        <section class="col-r">${editor}</section>
+      </div>
     </article>`;
+  $("#b-prev").onclick = () => nb.prev && openProblem(nb.prev.id);
+  $("#b-next").onclick = () => nb.next && openProblem(nb.next.id);
+  document.body.classList.remove("nav-open");
 
   renderTests(p, null);
   const ta = $("#code");
@@ -224,6 +261,7 @@ function openProblem(id) {
   setupOwn(p);
   setRunnerBar(runnerState, $("#runner-text").textContent);
   renderList();
+  const act = $("#list .item.active"); if (act && act.scrollIntoView) act.scrollIntoView({ block: "nearest" });
 }
 
 function flash(sel, text) {
@@ -437,8 +475,22 @@ $("#file-import").onchange = async (e) => {
 };
 
 // ---------------------------------------------------------------- wiring
-$("#list").addEventListener("click", (e) => { const it = e.target.closest(".item"); if (it) openProblem(it.dataset.id); });
-$("#list").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { const it = e.target.closest(".item"); if (it) { e.preventDefault(); openProblem(it.dataset.id); } } });
+function toggleGroup(g) { store.collapsed[g.dataset.group] = !g.classList.contains("closed"); save(); renderList(); }
+$("#list").addEventListener("click", (e) => {
+  const g = e.target.closest(".group"); if (g) return toggleGroup(g);
+  const it = e.target.closest(".item"); if (it) openProblem(it.dataset.id);
+});
+$("#list").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  const g = e.target.closest(".group"); if (g) { e.preventDefault(); return toggleGroup(g); }
+  const it = e.target.closest(".item"); if (it) { e.preventDefault(); openProblem(it.dataset.id); }
+});
+$("#btn-menu").onclick = () => document.body.classList.toggle("nav-open");
+$("#scrim").onclick = () => document.body.classList.remove("nav-open");
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest("input, textarea, select, dialog") || e.ctrlKey || e.metaKey || e.altKey || !current) return;
+  if (e.key === "j" || e.key === "k") { const n = neighbours(current); const t = e.key === "j" ? n.next : n.prev; if (t) openProblem(t.id); }
+});
 ["#f-search", "#f-term", "#f-kind", "#f-status", "#f-reliable"].forEach((s) => $(s).addEventListener("input", renderList));
 
 fillTermFilter();

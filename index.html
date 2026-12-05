@@ -8,11 +8,13 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div id="scrim"></div>
 <div id="app">
   <aside id="sidebar">
     <header>
       <h1>OPPE practice</h1>
       <div id="progress" class="muted"></div>
+      <div id="bar"><i></i></div>
     </header>
     <div id="filters">
       <input id="f-search" type="search" placeholder="Search problems…" autocomplete="off">
@@ -40,6 +42,7 @@
 
   <main>
     <div id="runnerbar">
+      <button id="btn-menu" class="ghost" aria-label="Show the problem list">☰ Problems</button>
       <span id="runner-dot" class="dot off"></span>
       <span id="runner-text">No runner connected</span>
       <span class="spacer"></span>
@@ -48,7 +51,7 @@
     <div id="content">
       <div id="welcome">
         <h2>Pick a problem on the left</h2>
-        <p>Problems come from the System Commands OPPE papers in <code>hashkrish/se2001-notes</code> (22T2, 22T3, 23T1, 23T2, 23T3 and 25T2).</p>
+        <p>Two sources: the OPPE papers in <code>hashkrish/se2001-notes</code> (22T2 to 25T2), and the input/output practice questions from the course VM (<b>Course VM</b>: oppe-practice, NPPE, PPA and the sed/awk/grep/bash question sets). Pick a problem on the left, or press <kbd>j</kbd> / <kbd>k</kbd> to move between them.</p>
         <p>To run and grade your code you need a runner: use the <b>local helper</b> (real bash/sed/gawk on your machine, instant) or the <b>in-browser Debian</b> option. Open <b>Runner settings</b> at the top right.</p>
         <p class="muted">Your progress and code are saved in this browser only. Use Export/Import to back them up.</p>
       </div>
@@ -80,6 +83,7 @@
 
 <script src="vendor/marked.min.js" onerror="document.write('<script src=marked.min.js><\/script>')"></script>
 <script src="data.js"></script>
+<script src="data-vm.js" onerror="void 0"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>
