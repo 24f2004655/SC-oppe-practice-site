@@ -204,7 +204,11 @@ function openProblem(id) {
   else if (p.note) notices.push(`<div class="notice info">${esc(p.note)}</div>`);
   if (p.state === "no-tests")
     notices.push('<div class="notice info"><b>No tests in the source.</b> Compare with the sample in the statement and with the reference solution.</div>');
-  if (p.tests.some((t) => t.derived))
+  if (p.testsBy === "claude")
+    notices.push('<div class="notice info"><b>Tests written by me.</b> The source repo has no usable tests for this question, so the inputs are mine and the expected outputs come from my reference solution (and the setup code is my reconstruction of the exam harness). Good for practice, but it is not the exam\'s own checker.</div>');
+  else if (p.testsBy === "mixed")
+    notices.push('<div class="notice info"><b>Some tests were corrected or added by me</b> because the source tests were inconsistent with the statement.</div>');
+  else if (p.tests.some((t) => t.derived))
     notices.push('<div class="notice info">These tests were taken from the sample input/output in the statement (the source has no separate test cases).</div>');
   if (p.needsRoot)
     notices.push('<div class="notice info"><b>Writes outside the working directory.</b> The local helper refuses to run this one for safety. Use the in-browser Debian runner, or copy the full program and run it in a throwaway VM or container.</div>');
