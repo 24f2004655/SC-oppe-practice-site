@@ -77,7 +77,7 @@ The scripts take their input and output paths as arguments (see the top of each 
 
 ## Credits and licence
 
-The code in this repository is released under the [MIT licence](LICENSE).
+The code in this repository is released under the [MIT licence](LICENSE). My own notes and the reference solutions marked "by me" (`notes.js`) are released under [CC BY-NC 4.0](LICENSE-CONTENT.md): free to share and adapt with credit, not for commercial use.
 
 The problem statements, tests and original solutions belong to their authors and to IIT Madras. They come from
 [hashkrish/se2001-notes](https://github.com/hashkrish/se2001-notes) and the course VM, and are included here only so students can practise.
