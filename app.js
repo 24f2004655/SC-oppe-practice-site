@@ -5,9 +5,9 @@ const P = window.PROBLEMS || [];
 
 // ---------------------------------------------------------------- topics (weeks of the course)
 const TOPICS = {
-  basics: ["Weeks 1-3", "files, links, redirection"],
-  grep: ["Week 4", "grep, regex, find"],
-  script: ["Weeks 5-7", "bash scripting"],
+  basics: ["Weeks 1-3", "Basics"],
+  grep: ["Week 4", "grep & find"],
+  script: ["Weeks 5-7", "Scripting"],
   sed: ["Week 8", "sed"],
   awk: ["Week 9", "awk"],
 };
