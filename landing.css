@@ -53,3 +53,5 @@ body { overflow: auto; }
 }
 @media (max-width: 560px) { .l-nav a.nl { display: none; } .l-nav .btn { padding: 8px 14px; white-space: nowrap; } }
 .l-nav .logo { white-space: nowrap; }
+.l-nav select { padding: 6px 10px; font-size: 13px; max-width: 170px; }
+@media (max-width: 560px) { .l-nav select { max-width: 120px; } }
