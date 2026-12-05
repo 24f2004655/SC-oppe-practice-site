@@ -73,6 +73,13 @@ async function connectRunner() {
   }
 }
 
+// Free hosts put the runner to sleep after ~15 idle minutes; a light ping while this tab is visible keeps it warm.
+setInterval(() => {
+  if (document.visibilityState !== "visible" || !runner || !(runner instanceof LocalRunner)) return;
+  if (/^https?:\/\/(127\.0\.0\.1|localhost)/.test(runner.url)) return;
+  runner._fetch("/ping").catch(() => {});
+}, 4 * 60 * 1000);
+
 // ---------------------------------------------------------------- comparing output
 const norm = (s) => s.split("\n").map((l) => l.replace(/\s+$/, "")).join("\n").replace(/\n+$/, "");
 const collapse = (s) => s.split(/\s+/).filter(Boolean).join(" ");
@@ -104,7 +111,7 @@ function visible() {
     if (status === "done" && !store.done[p.id]) return false;
     if (status === "todo" && store.done[p.id]) return false;
     if (rel && p.state !== "pass") return false;
-    if (q && !(p.name + " " + p.title + " " + p.tags.join(" ") + " " + p.statement).toLowerCase().includes(q)) return false;
+    if (q && !(p._hay || (p._hay = (p.name + " " + p.title + " " + p.tags.join(" ") + " " + p.statement).toLowerCase())).includes(q)) return false;
     return true;
   });
 }
@@ -461,21 +468,33 @@ async function runTests(p, which) {
   const results = p.tests.map(() => null);
   let pass = 0;
   try {
-    for (const i of idxs) {
-      $("#summary").innerHTML = `<div class="summaryline">Running test ${i + 1}…</div>`;
-      const t = p.tests[i];
-      const stdin = t.input === "" || t.input.endsWith("\n") ? t.input : t.input + "\n";
-      let r;
-      try {
-        r = await runner.run(program, stdin);
-      } catch (e) {
-        r = { stdout: "", stderr: String(e.message || e), code: -1, timeout: false };
+    // the local helper and the hosted runner can run several programs at once; the in-browser VM runs one at a time
+    const conc = runner instanceof LocalRunner ? 4 : 1;
+    const queue = [...idxs];
+    let done = 0, frame = 0;
+    const paint = () => { frame = 0; renderTests(p, results); };
+    const worker = async () => {
+      while (queue.length) {
+        const i = queue.shift();
+        $("#summary").innerHTML = `<div class="summaryline">Running tests… ${done} / ${idxs.length} done</div>`;
+        const t = p.tests[i];
+        const stdin = t.input === "" || t.input.endsWith("\n") ? t.input : t.input + "\n";
+        let r;
+        try {
+          r = await runner.run(program, stdin);
+        } catch (e) {
+          r = { stdout: "", stderr: String(e.message || e), code: -1, timeout: false };
+        }
+        const status = compare(r.stdout, t.output);
+        results[i] = { ...r, status };
+        if (status !== "fail") pass++;
+        done++;
+        if (!frame) frame = requestAnimationFrame(paint);
       }
-      const status = compare(r.stdout, t.output);
-      results[i] = { ...r, status };
-      if (status !== "fail") pass++;
-      renderTests(p, results);
-    }
+    };
+    await Promise.all(Array.from({ length: Math.min(conc, idxs.length) }, worker));
+    if (frame) cancelAnimationFrame(frame);
+    renderTests(p, results);
   } finally {
     running = false;
     document.querySelectorAll("[data-needs-runner]").forEach((b) => { b.disabled = runnerState !== "ok"; });
@@ -542,7 +561,9 @@ document.addEventListener("keydown", (e) => {
   if (e.target.closest("input, textarea, select, dialog") || e.ctrlKey || e.metaKey || e.altKey || !current) return;
   if (e.key === "j" || e.key === "k") { const n = neighbours(current); const t = e.key === "j" ? n.next : n.prev; if (t) openProblem(t.id); }
 });
-["#f-search", "#f-term", "#f-kind", "#f-status", "#f-reliable"].forEach((s) => $(s).addEventListener("input", renderList));
+let searchTimer = 0;
+$("#f-search").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(renderList, 120); });
+["#f-term", "#f-kind", "#f-status", "#f-reliable"].forEach((s) => $(s).addEventListener("input", renderList));
 
 // ---------------------------------------------------------------- theme
 const THEME_KEY = "oppe-theme";
