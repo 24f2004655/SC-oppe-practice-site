@@ -47,7 +47,10 @@
         <button id="btn-exam" class="ghost" title="Timed practice with random problems">Exam mode</button>
         <button id="btn-random" class="ghost" title="Open a random problem you have not solved (follows the filters)">Random</button>
       </div>
-      <label class="check"><input id="f-reliable" type="checkbox"> Only problems whose tests I could verify</label>
+      <div class="checkrow">
+        <label class="check"><input id="f-reliable" type="checkbox"><span>Verified tests only</span></label>
+        <span class="tip" tabindex="0" role="note" aria-label="About verified tests" data-tip="Shows only problems where the reference solution passed every test when I ran it with real GNU bash, sed and gawk. If your answer fails one of these, the mistake is probably yours and not the test's."><i>i</i></span>
+      </div>
     </div>
     <nav id="list"></nav>
     <footer>
@@ -130,10 +133,10 @@
 </dialog>
 
 <script src="vendor/marked.min.js" onerror="document.write('<script src=marked.min.js><\/script>')"></script>
-<script src="themes.js?v=20261205j"></script>
-<script src="data.js?v=20261205j"></script>
-<script src="data-vm.js?v=20261205j" onerror="void 0"></script>
-<script src="notes.js?v=20261205j" onerror="void 0"></script>
-<script type="module" src="app.js?v=20261205j"></script>
+<script src="themes.js?v=20261205l"></script>
+<script src="data.js?v=20261205l"></script>
+<script src="data-vm.js?v=20261205l" onerror="void 0"></script>
+<script src="notes.js?v=20261205l" onerror="void 0"></script>
+<script type="module" src="app.js?v=20261205l"></script>
 </body>
 </html>
