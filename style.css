@@ -366,3 +366,28 @@ a.btnlink { display: inline-block; font: 500 12.5px/1.35 var(--sans); padding: 4
 .kicker { font: 600 11.5px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 6px; display: block; }
 h2 { font-weight: 700; letter-spacing: -.02em; }
 #welcome h2 { font-size: 24px; }
+
+/* ---------------------------------------------------------------- dropdowns and form polish */
+select {
+  appearance: none; -webkit-appearance: none; -moz-appearance: none;
+  padding-right: 28px; text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52%;
+  background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
+  transition: border-color .12s, background-color .12s;
+}
+select:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+select:focus-visible, select:focus { border-color: var(--accent); }
+select:hover, select:focus { background-image: linear-gradient(45deg, transparent 50%, var(--accent) 50%), linear-gradient(135deg, var(--accent) 50%, transparent 50%); }
+select option, select optgroup { background: var(--panel); color: var(--text); font-family: var(--sans); font-size: 13.5px; padding: 6px 10px; }
+select optgroup { color: var(--muted); font-weight: 600; font-size: 11.5px; font-style: normal; letter-spacing: .04em; }
+select option:checked { background: color-mix(in srgb, var(--accent) 22%, var(--panel)); color: var(--text); }
+select option[value=""] { color: var(--muted); }
+#filters select { height: 32px; padding-top: 0; padding-bottom: 0; font-size: 13px; }
+#filters input[type=search] { height: 34px; }
+#runnerbar select { padding-right: 26px; background-position: calc(100% - 13px) 52%, calc(100% - 8px) 52%; }
+.l-nav select { padding-right: 26px; background-position: calc(100% - 13px) 52%, calc(100% - 8px) 52%; }
+dialog label select { min-width: 96px; margin-left: 6px; }
+input[type=checkbox] { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+#f-reliable-label, label.check { cursor: pointer; }
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: .75; }
