@@ -93,3 +93,16 @@ dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top
   #sidebar { border-right: 0; border-bottom: 1px solid var(--line); }
   #content { padding: 14px; }
 }
+
+/* try your own input */
+.own { margin-top: 20px; }
+.own h3 { margin: 18px 0 6px; font-size: 15px; }
+.own-in { min-height: 90px; margin-top: 8px; }
+.own select { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+.own-res { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin: 8px 0; }
+.own-res h4 { margin: 0 0 4px; font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.diffbox { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); padding: 6px 0; overflow: auto; max-height: 360px; font-family: var(--mono); font-size: 12.5px; }
+.dl { padding: 0 10px; white-space: pre; min-height: 1.3em; }
+.dl-del { background: rgba(248,81,73,.18); }
+.dl-add { background: rgba(63,185,80,.18); }
+.own-res h4 .muted { text-transform: none; letter-spacing: 0; }

@@ -6,7 +6,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 
 // ---------------------------------------------------------------- storage
 const KEY = "oppe-practice-v1";
-let store = { done: {}, code: {}, last: {}, runner: { type: "none", url: "http://127.0.0.1:8787", token: "", cx: WEBVM_DEFAULTS.cx, disk: WEBVM_DEFAULTS.disk } };
+let store = { done: {}, code: {}, last: {}, inputs: {}, runner: { type: "none", url: "http://127.0.0.1:8787", token: "", cx: WEBVM_DEFAULTS.cx, disk: WEBVM_DEFAULTS.disk } };
 try {
   const raw = localStorage.getItem(KEY);
   if (raw) {
@@ -83,7 +83,7 @@ function compare(got, exp) {
 }
 
 // ---------------------------------------------------------------- list
-const label = (p) => `${p.term.toUpperCase()} ${p.paper.toUpperCase()}${p.set === "set_1" ? "" : " · " + p.set.replace("_", " ")}`;
+const label = (p) => `${p.term.toUpperCase()} ${p.paper.toUpperCase()}${!p.set || p.set === "set_1" ? "" : " · " + p.set.replace("_", " ")}`;
 const probLabel = (p) => (p.section ? p.section + " · " : "") + p.title;
 let current = null;
 
@@ -137,6 +137,8 @@ function openProblem(id) {
   const notices = [];
   if (p.state === "fail" || p.state === "partial")
     notices.push(`<div class="notice"><b>Tests may be unreliable.</b> The reference solution from the source repo passed ${p.refPass} of ${p.refTotal} tests when I ran it with real GNU tools. The wrapper or expected output in the source notes may be incomplete, so a failing test here does not always mean your answer is wrong. ${p.note ? `<br><span class="muted">${esc(p.note)}</span>` : ""}</div>`);
+  if (p.solutionBy === "claude")
+    notices.push(`<div class="notice info"><b>Solution by me, not the source.</b> ${esc(p.note)} The tests are the repo's own public test cases.</div>`);
   if (p.state === "no-tests")
     notices.push('<div class="notice info"><b>No tests in the source.</b> Compare with the sample in the statement and with the reference solution.</div>');
   if (p.tests.some((t) => t.derived))
@@ -163,6 +165,17 @@ function openProblem(id) {
         <button id="b-sol" class="ghost">Show reference solution</button>
       </div>
       <div id="solbox"></div>
+    </div>
+    <div class="own">
+      <h3>Try your own input</h3>
+      <div class="muted" style="font-size:12.5px">Type any input (it is sent as standard input). The site runs your answer and the reference solution on it and shows where they differ. Useful when a problem has no tests or you want to try an edge case.${p.state === "fail" || p.state === "partial" ? " <b>The reference solution is unreliable for this problem, so a difference does not prove your answer is wrong.</b>" : ""}</div>
+      <textarea id="own-in" class="code solo own-in" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Standard input for the program (can be empty)"></textarea>
+      <div class="btnrow">
+        <select id="own-load" title="Fill the box from a test or from the statement"><option value="">Load an input…</option></select>
+        <button id="own-run" class="ghost" data-needs-runner>Run mine</button>
+        <button id="own-cmp" data-needs-runner>Compare with reference</button>
+      </div>
+      <div id="own-out"></div>
     </div>
     <div class="results"><h3>Tests <span class="muted" id="testcount"></span></h3><div id="summary"></div><div id="tests"></div></div>`;
 
@@ -205,9 +218,10 @@ function openProblem(id) {
   $("#b-sol").onclick = () => {
     const box = $("#solbox");
     if (box.innerHTML) { box.innerHTML = ""; $("#b-sol").textContent = "Show reference solution"; return; }
-    box.innerHTML = `<div class="solution"><div class="muted">Reference solution from the source repo${p.state === "pass" ? "" : " (it did not pass every test here, so treat it as a hint)"}:</div><pre><code>${esc(p.solution)}</code></pre></div>`;
+    box.innerHTML = `<div class="solution"><div class="muted">${p.solutionBy === "claude" ? "Reference solution written by me (the source repo has none)" : "Reference solution from the source repo"}${p.state === "pass" ? "" : " (it did not pass every test here, so treat it as a hint)"}:</div><pre><code>${esc(p.solution)}</code></pre></div>`;
     $("#b-sol").textContent = "Hide reference solution";
   };
+  setupOwn(p);
   setRunnerBar(runnerState, $("#runner-text").textContent);
   renderList();
 }
@@ -234,6 +248,111 @@ function renderTests(p, results) {
         ${r && r.stderr ? `<div><h4>stderr</h4><pre><code>${esc(r.stderr)}</code></pre></div>` : ""}
       </div></details>`;
   }).join("");
+}
+
+// ---------------------------------------------------------------- try your own input
+function sampleInputs(p) {
+  // "Sample Input" / "Input" headings followed by a fenced block in the statement
+  const out = [];
+  const rx = /(?:^|\n)[#*\s]*(?:sample\s+)?input[^\n]*\n+(?:[^`\n][^\n]*\n+)?```[A-Za-z]*\n([\s\S]*?)```/gi;
+  let m;
+  while ((m = rx.exec(p.statement || ""))) { if (m[1].trim() && !out.includes(m[1])) out.push(m[1]); }
+  return out;
+}
+
+function lineDiff(aText, bText) {
+  // returns [aFlags, bFlags]: true where the line is not part of the common subsequence
+  const a = aText.replace(/\n$/, "").split("\n"), b = bText.replace(/\n$/, "").split("\n");
+  const key = (s) => s.replace(/\s+$/, "");
+  if (a.length * b.length > 250000) { // too big for the DP: compare by position
+    const n = Math.max(a.length, b.length);
+    const fa = [], fb = [];
+    for (let i = 0; i < n; i++) { const d = i >= a.length || i >= b.length || key(a[i]) !== key(b[i]); if (i < a.length) fa.push(d); if (i < b.length) fb.push(d); }
+    return [a, b, fa, fb];
+  }
+  const dp = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1));
+  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--)
+    dp[i][j] = key(a[i]) === key(b[j]) ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  const fa = a.map(() => true), fb = b.map(() => true);
+  let i = 0, j = 0;
+  while (i < a.length && j < b.length) {
+    if (key(a[i]) === key(b[j])) { fa[i] = false; fb[j] = false; i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) i++; else j++;
+  }
+  return [a, b, fa, fb];
+}
+
+function diffPane(lines, flags, cls) {
+  return lines.map((l, i) => `<div class="dl ${flags[i] ? cls : ""}">${esc(l) || "&nbsp;"}</div>`).join("");
+}
+
+function setupOwn(p) {
+  const box = $("#own-in");
+  box.value = store.inputs[p.id] ?? "";
+  box.addEventListener("input", () => { store.inputs[p.id] = box.value; save(); });
+  const sel = $("#own-load");
+  const opts = [];
+  p.tests.forEach((t, i) => opts.push({ label: `Test ${i + 1} (${t.vis})`, text: t.input }));
+  sampleInputs(p).forEach((s, i) => opts.push({ label: `Sample ${i + 1} from the statement`, text: s }));
+  sel.innerHTML = '<option value="">Load an input…</option>' + opts.map((o, i) => `<option value="${i}">${esc(o.label)}</option>`).join("");
+  sel.onchange = () => {
+    if (sel.value === "") return;
+    box.value = opts[+sel.value].text; box.dispatchEvent(new Event("input")); sel.value = "";
+  };
+  $("#own-run").onclick = () => runOwn(p, false);
+  $("#own-cmp").onclick = () => runOwn(p, true);
+}
+
+async function runOwn(p, both) {
+  if (running) return;
+  if (!runner || runnerState !== "ok") { alert("Connect a runner first (Runner settings, top right)."); return; }
+  if (p.needsRoot && runner instanceof LocalRunner) {
+    alert("This problem writes to the filesystem root, so the local helper will not run it on your real machine. Use the in-browser Debian runner for it.");
+    return;
+  }
+  const code = $("#code").value;
+  const out = $("#own-out");
+  if (!code.trim() && !both) { out.innerHTML = '<div class="notice">Write your answer first.</div>'; return; }
+  if (!code.trim() && both) { out.innerHTML = '<div class="notice">Write your answer first; then compare it with the reference.</div>'; return; }
+  let stdin = $("#own-in").value;
+  if (stdin !== "" && !stdin.endsWith("\n")) stdin += "\n";
+  running = true;
+  document.querySelectorAll("[data-needs-runner]").forEach((b) => { b.disabled = true; });
+  const exec = async (program) => {
+    try { return await runner.run(program, stdin); }
+    catch (e) { return { stdout: "", stderr: String(e.message || e), code: -1, timeout: false }; }
+  };
+  try {
+    out.innerHTML = '<div class="summaryline">Running your program…</div>';
+    const mine = await exec(p.pre + code + p.post);
+    let ref = null;
+    if (both) {
+      out.innerHTML = '<div class="summaryline">Running the reference solution…</div>';
+      ref = await exec(p.pre + p.solution + p.post);
+    }
+    const info = (r) => `${r.timeout ? "timed out" : "exit code " + r.code}`;
+    const errBox = (r, who) => (r.stderr ? `<div><h4>${who} stderr</h4><pre><code>${esc(r.stderr)}</code></pre></div>` : "");
+    if (!both) {
+      out.innerHTML = `<div class="own-res"><div><h4>Your output <span class="muted">(${info(mine)})</span></h4><pre><code>${esc(mine.stdout)}</code></pre></div>${errBox(mine, "Your")}</div>`;
+    } else {
+      const st = compare(mine.stdout, ref.stdout);
+      const verdict = st === "exact" ? '<div class="summaryline ok">Same output as the reference ✓</div>'
+        : st === "ws" ? '<div class="summaryline ok">Same output apart from whitespace</div>'
+        : '<div class="summaryline bad">Different output</div>';
+      const [la, lb, fa, fb] = lineDiff(mine.stdout, ref.stdout);
+      const refNote = ref.timeout || ref.stderr ? `<div class="notice info">The reference solution ${ref.timeout ? "timed out" : "wrote to stderr (shown below)"}; its output may not be what the exam expects for this input.</div>` : "";
+      out.innerHTML = `${verdict}${refNote}
+        <div class="own-res">
+          <div><h4>Your output <span class="muted">(${info(mine)})</span></h4><div class="diffbox">${diffPane(la, fa, "dl-del")}</div></div>
+          <div><h4>Reference output <span class="muted">(${info(ref)})</span></h4><div class="diffbox">${diffPane(lb, fb, "dl-add")}</div></div>
+          ${errBox(mine, "Your")}${errBox(ref, "Reference")}
+        </div>
+        <div class="muted" style="font-size:12.5px">Highlighted lines are the ones that appear in only one of the outputs. Trailing spaces are ignored.</div>`;
+    }
+  } finally {
+    running = false;
+    document.querySelectorAll("[data-needs-runner]").forEach((b) => { b.disabled = runnerState !== "ok"; });
+  }
 }
 
 let running = false;
@@ -299,7 +418,7 @@ $("#dlg-runner").addEventListener("close", () => {
 
 // ---------------------------------------------------------------- export / import
 $("#btn-export").onclick = () => {
-  const blob = new Blob([JSON.stringify({ app: "oppe-practice", version: 1, exportedAt: new Date().toISOString(), done: store.done, code: store.code, last: store.last }, null, 1)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify({ app: "oppe-practice", version: 1, exportedAt: new Date().toISOString(), done: store.done, code: store.code, last: store.last, inputs: store.inputs }, null, 1)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = "oppe-progress.json"; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -310,7 +429,7 @@ $("#file-import").onchange = async (e) => {
   try {
     const d = JSON.parse(await f.text());
     if (d.app !== "oppe-practice") throw new Error("Not an OPPE practice export");
-    Object.assign(store.done, d.done || {}); Object.assign(store.code, d.code || {}); Object.assign(store.last, d.last || {});
+    Object.assign(store.done, d.done || {}); Object.assign(store.code, d.code || {}); Object.assign(store.last, d.last || {}); Object.assign(store.inputs, d.inputs || {});
     save(); renderList(); if (current) openProblem(current);
     alert("Progress imported.");
   } catch (err) { alert("Import failed: " + err.message); }
