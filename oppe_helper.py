@@ -59,9 +59,11 @@ def _limits():
         lim(resource.RLIMIT_NOFILE, 256)
         lim(resource.RLIMIT_CORE, 0)
         if os.environ.get("OPPE_HOSTED"):
-            # only in hosted mode: RLIMIT_NPROC is per-user, so it would also hit your own shells locally
-            lim(resource.RLIMIT_NPROC, 128)
             lim(resource.RLIMIT_AS, 512 * 1024 * 1024)
+        # RLIMIT_NPROC counts every process of the same UID on the whole host, which on shared
+        # container hosts (Render etc.) includes other tenants, so it is off unless you opt in.
+        if os.environ.get("OPPE_NPROC"):
+            lim(resource.RLIMIT_NPROC, int(os.environ["OPPE_NPROC"]))
     return apply
 
 
