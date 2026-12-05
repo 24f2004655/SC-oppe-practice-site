@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>System Commands OPPE practice</title>
 <meta name="description" content="Free practice for the IITM BS System Commands OPPE: 183 real questions, a real shell, tests, timed exams and short notes.">
-<link rel="stylesheet" href="style.css?v=20261205w">
-<link rel="stylesheet" href="landing.css?v=20261205w">
+<link rel="stylesheet" href="style.css?v=20261205x">
+<link rel="stylesheet" href="landing.css?v=20261205x">
 <script>
 try{var h=decodeURIComponent((location.hash||"").slice(1)); if(h){location.replace("practice.html#"+encodeURIComponent(h));}}catch(e){}
 try{var t=localStorage.getItem("oppe-theme")||"auto";if(t==="auto")t=matchMedia("(prefers-color-scheme: light)").matches?"daylight":"midnight";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="midnight"}
@@ -27,6 +27,7 @@ try{var t=localStorage.getItem("oppe-theme")||"auto";if(t==="auto")t=matchMedia(
       <h1>Practise the <em>System Commands</em> OPPE on a real shell.</h1>
       <p class="lead">183 real questions from past OPPE papers and the course VM. Write your answer, run it, and see exactly where it differs from the expected output. Free, no sign-up, nothing leaves your browser.</p>
       <div class="cta"><a class="btn" href="practice.html">Start practising</a><a class="btn ghost" href="practice.html#notes-basics">Read the notes</a></div>
+      <div class="hexpick" aria-label="Choose a theme"><span class="hexlabel">Theme</span><div class="hexstrip" id="hexstrip" role="group" aria-label="Themes"></div></div>
     </div>
     <div class="term" aria-hidden="true">
       <div class="bar"><i></i><i></i><i></i><span>script.sh · Problem 5</span></div>
@@ -99,8 +100,8 @@ try{var t=localStorage.getItem("oppe-theme")||"auto";if(t==="auto")t=matchMedia(
   </footer>
 </div>
 <script>document.documentElement.classList.add("js")</script>
-<script src="dropdown.js?v=20261205w"></script>
-<script src="themes.js?v=20261205w"></script>
+<script src="dropdown.js?v=20261205x"></script>
+<script src="themes.js?v=20261205x"></script>
 <script>
 document.getElementById("theme").addEventListener("change",function(e){var t=e.target.value;try{localStorage.setItem("oppe-theme",t)}catch(x){}document.documentElement.dataset.theme=t==="auto"?(matchMedia("(prefers-color-scheme: light)").matches?"daylight":"midnight"):t;});
 </script>
@@ -109,6 +110,34 @@ document.getElementById("theme").addEventListener("change",function(e){var t=e.t
 els.forEach(function(e){e.classList.add("reveal")});
 var io=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){x.target.classList.add("in");io.unobserve(x.target)}})},{threshold:.12});
 els.forEach(function(e){io.observe(e)});})();
+</script>
+<script>
+(function(){
+var P={"daylight": ["#f6f8fa", "#ffffff", "#1f2933", "#0969da"], "dracula": ["#1e1f29", "#282a36", "#f8f8f2", "#bd93f9"], "nord": ["#2b303b", "#333a47", "#eceff4", "#88c0d0"], "solarized": ["#002b36", "#073642", "#eee8d5", "#2aa198"], "gruvbox": ["#1d2021", "#282828", "#ebdbb2", "#fabd2f"], "terminal": ["#050805", "#0a100a", "#b8f5b8", "#39ff14"], "paper": ["#fbf8f1", "#f4efe3", "#2b2a26", "#b5532a"], "solarlight": ["#fdf6e3", "#f5eed8", "#3c4f56", "#268bd2"], "tokyo": ["#16161e", "#1a1b26", "#c0caf5", "#7aa2f7"], "mocha": ["#181825", "#1e1e2e", "#cdd6f4", "#cba6f7"], "onedark": ["#21252b", "#282c34", "#abb2bf", "#61afef"], "rosepine": ["#191724", "#1f1d2e", "#e0def4", "#ebbcba"], "monokai": ["#1e1f1c", "#272822", "#f8f8f2", "#a6e22e"], "ember": ["#000000", "#0b0b0b", "#ffffff", "#ffb000"], "latte": ["#eff1f5", "#e6e9ef", "#4c4f69", "#8839ef"], "github": ["#ffffff", "#f6f8fa", "#1f2328", "#0969da"], "sakura": ["#fff7f9", "#fdeef2", "#3a2a33", "#d6336c"], "mint": ["#f3faf7", "#e6f4ee", "#17332a", "#12805c"], "midnight": ["#0d1117", "#161b22", "#e6edf3", "#58a6ff"]};
+var strip=document.getElementById("hexstrip"),sel=document.getElementById("theme");if(!strip||!sel||!window.THEMES)return;
+var R=15,W=Math.sqrt(3)*R,H=2*R,SX=W/2+1.6,DY=H*0.75+1.2,cx=W/2,cy=H/2;
+function hexPath(r){var pts=[];for(var i=0;i<6;i++){var a=Math.PI/180*(60*i-90);pts.push([cx+R*Math.cos(a),cy+R*Math.sin(a)])}
+var d="";for(var i=0;i<6;i++){var p=pts[i],pr=pts[(i+5)%6],nx=pts[(i+1)%6];
+var v1=[pr[0]-p[0],pr[1]-p[1]],v2=[nx[0]-p[0],nx[1]-p[1]],l1=Math.hypot(v1[0],v1[1]),l2=Math.hypot(v2[0],v2[1]);
+var a1=[p[0]+v1[0]/l1*r,p[1]+v1[1]/l1*r],a2=[p[0]+v2[0]/l2*r,p[1]+v2[1]/l2*r];
+d+=(i?"L":"M")+a1[0].toFixed(2)+" "+a1[1].toFixed(2)+"Q"+p[0].toFixed(2)+" "+p[1].toFixed(2)+" "+a2[0].toFixed(2)+" "+a2[1].toFixed(2)}
+return d+"Z"}
+var D=hexPath(4.2),n=window.THEMES.length;
+strip.style.width=Math.ceil((n-1)*SX+W)+"px";strip.style.height=Math.ceil(DY+H)+"px";
+window.THEMES.forEach(function(t,i){var id=t[0],lab=t[1];
+var c=id==="auto"?[P.midnight[0],P.midnight[1],P.daylight[0],P.daylight[3]]:P[id];if(!c)return;
+var b=document.createElement("button");b.type="button";b.className="hex";b.dataset.theme=id;b.dataset.name=lab;b.setAttribute("aria-label",lab+" theme");
+b.style.left=(i*SX)+"px";b.style.top=((i%2)*DY)+"px";
+var cid="hc"+i;
+var fill=id==="auto"
+ ?'<rect width="'+W+'" height="'+H+'" fill="'+c[0]+'"/><path d="M'+W+' 0V'+H+'H0Z" fill="'+c[2]+'"/>'
+ :'<rect width="'+W+'" height="'+H+'" fill="'+c[0]+'"/><rect y="'+(H*0.52)+'" width="'+W+'" height="'+H+'" fill="'+c[1]+'"/><circle cx="'+cx+'" cy="'+(cy+1)+'" r="4.4" fill="'+c[3]+'"/>';
+b.innerHTML='<svg width="'+W.toFixed(1)+'" height="'+H+'" viewBox="0 0 '+W.toFixed(1)+' '+H+'" aria-hidden="true"><defs><clipPath id="'+cid+'"><path d="'+D+'"/></clipPath></defs><g clip-path="url(#'+cid+')">'+fill+'</g><path class="hexline" d="'+D+'" fill="none" stroke-width="1.4" stroke-linejoin="round"/></svg><span class="hextip">'+lab+'</span>';
+b.onclick=function(){sel.value=id;sel.dispatchEvent(new Event("change",{bubbles:true}))};
+strip.appendChild(b)});
+function mark(){var v=sel.value;strip.querySelectorAll(".hex").forEach(function(x){var on=x.dataset.theme===v;x.classList.toggle("on",on);x.setAttribute("aria-pressed",on?"true":"false")})}
+sel.addEventListener("change",mark);mark();
+})();
 </script>
 </body>
 </html>

@@ -66,3 +66,20 @@ body { overflow: auto; }
 .hero .lead { animation-delay: .06s; } .hero .cta { animation-delay: .12s; } .hero .made { animation-delay: .18s; }
 .feat > div, .weeks a, .nums > div, .steps > div { transition: transform .18s var(--ease), border-color .18s, background-color .18s; }
 .feat > div:hover, .weeks a:hover, .nums > div:hover { transform: translateY(-2px); }
+
+/* hexagon theme picker */
+.hexpick { display: flex; align-items: center; gap: 14px; margin-top: 22px; }
+.hexlabel { font: 600 11.5px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.hexstrip { position: relative; flex: none; }
+.hex { position: absolute; padding: 0; border: 0; background: transparent; cursor: pointer; line-height: 0; border-radius: 8px; filter: none; transition: transform .18s var(--ease), filter .18s; }
+.hex:hover, .hex:focus-visible { transform: translateY(-2px) scale(1.14); z-index: 5; filter: none; }
+.hex:focus-visible { outline: none; }
+.hex .hexline { stroke: color-mix(in srgb, var(--text) 28%, transparent); transition: stroke .15s, stroke-width .15s; }
+.hex:hover .hexline, .hex:focus-visible .hexline { stroke: var(--text); }
+.hex.on { z-index: 4; transform: scale(1.1); }
+.hex.on .hexline { stroke: var(--accent); stroke-width: 2.4; }
+.hextip { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translate(-50%, 4px); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .14s, transform .14s var(--ease);
+  font: 500 12.5px/1 var(--sans); color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; box-shadow: 0 8px 20px -8px rgba(0,0,0,.5); }
+.hex:hover .hextip, .hex:focus-visible .hextip { opacity: 1; transform: translate(-50%, 0); }
+.hex[style*="top: 0px"] .hextip { bottom: calc(100% + 8px); }
+@media (max-width: 560px) { .hexpick { flex-direction: column; align-items: flex-start; gap: 10px; } .hexstrip { max-width: 100%; transform-origin: left top; } }
