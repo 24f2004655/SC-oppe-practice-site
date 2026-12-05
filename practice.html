@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>System Commands OPPE Practice</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%230f1419%27/%3E%3Cpath d=%27M7 10l7 6-7 6%27 stroke=%27%235aa9ff%27 stroke-width=%273%27 fill=%27none%27/%3E%3Cpath d=%27M17 23h9%27 stroke=%27%235aa9ff%27 stroke-width=%273%27/%3E%3C/svg%3E">
+<script>try{var t=localStorage.getItem("oppe-theme")||"auto";if(t==="auto")t=matchMedia("(prefers-color-scheme: light)").matches?"daylight":"midnight";document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="scrim"></div>
+<div id="app">
+  <aside id="sidebar">
+    <header>
+      <h1>oppe-practice</h1>
+      <div id="progress" class="muted"></div>
+      <div id="bar"><i></i></div>
+    </header>
+    <div id="filters">
+      <input id="f-search" type="search" placeholder="Search problems…" autocomplete="off">
+      <div class="row">
+        <select id="f-term" title="Paper / set" aria-label="Paper or set"></select>
+        <select id="f-kind" title="Tool" aria-label="Tool">
+          <option value="">All tools</option>
+          <option value="bash">bash</option><option value="sed">sed</option><option value="awk">awk</option>
+        </select>
+        <select id="f-topic" title="Topic (matches the course weeks)" aria-label="Topic">
+          <option value="">All topics</option>
+          <option value="basics">Weeks 1-3 · files, links, redirection</option>
+          <option value="grep">Week 4 · grep, regex, find</option>
+          <option value="script">Weeks 5-7 · bash scripting</option>
+          <option value="sed">Week 8 · sed</option>
+          <option value="awk">Week 9 · awk</option>
+        </select>
+        <select id="f-status" title="Status" aria-label="Status">
+          <option value="">Any status</option>
+          <option value="todo">To do</option>
+          <option value="done">Solved</option>
+          <option value="failed">Failed last run</option>
+          <option value="tried">Tried, not solved</option>
+          <option value="new">Never tried</option>
+        </select>
+      </div>
+      <div class="tools">
+        <button id="btn-notes" class="ghost" title="Concept notes by topic">Notes</button>
+        <button id="btn-exam" class="ghost" title="Timed practice with random problems">Exam mode</button>
+        <button id="btn-random" class="ghost" title="Open a random problem you have not solved (follows the filters)">Random</button>
+      </div>
+      <label class="check"><input id="f-reliable" type="checkbox"> Only problems whose tests I could verify</label>
+    </div>
+    <nav id="list"></nav>
+    <footer>
+      <button id="btn-export" class="ghost" title="Download your progress and code as a file">Export</button>
+      <button id="btn-import" class="ghost">Import</button>
+      <button id="btn-about2" class="ghost" title="About, privacy and credits">About</button>
+      <input id="file-import" type="file" accept="application/json" hidden>
+    </footer>
+  </aside>
+
+  <main>
+    <div id="runnerbar">
+      <button id="btn-menu" class="ghost" aria-label="Show the problem list">☰ Problems</button>
+      <span id="runner-dot" class="dot off"></span>
+      <span id="runner-text">No runner connected</span>
+      <span class="spacer"></span>
+      <select id="theme" title="Theme" aria-label="Theme">
+        <option value="auto">Theme: auto</option>
+        <option value="midnight">Midnight</option><option value="daylight">Daylight</option>
+        <option value="dracula">Dracula</option><option value="nord">Nord</option>
+        <option value="solarized">Solarized dark</option><option value="gruvbox">Gruvbox</option>
+        <option value="terminal">Terminal green</option>
+        <option value="paper">Paper</option><option value="solarlight">Solar light</option>
+      </select>
+      <button id="btn-runner" class="ghost">Runner</button>
+      <button id="btn-about" class="ghost" title="About, privacy and credits" aria-label="About">?</button>
+    </div>
+    <div id="exambar" hidden></div>
+    <div id="content">
+      <div id="welcome"></div>
+    </div>
+  </main>
+</div>
+
+<dialog id="dlg-about">
+  <form method="dialog" class="about">
+    <h3>About this site</h3>
+    <p>A free practice site for the IITM BS <b>System Commands</b> OPPE: real past questions, a real shell to run your answers, tests, timed exams and short notes. It is an unofficial student project and is not affiliated with IIT Madras.</p>
+    <h4>Where the questions come from</h4>
+    <p>OPPE papers (22T2 to 25T2) come from the public repository <a href="https://github.com/hashkrish/se2001-notes" target="_blank" rel="noopener">hashkrish/se2001-notes</a>; the input/output practice questions are from the course VM. The question text belongs to its original authors. Reference solutions come from those sources, or are written by me where they were missing or wrong; tests I wrote are labelled on each problem. Where a question could not be checked automatically it says so.</p>
+    <h4>Privacy</h4>
+    <p>No accounts, no tracking, no analytics. Your progress and code stay in this browser (Export saves a backup file). Code you run is sent only to the runner you choose: a helper on your own computer, or a Debian running inside your browser tab.</p>
+    <h4>Keys</h4>
+    <p><kbd>Ctrl</kbd>+<kbd>Enter</kbd> run public tests &nbsp; <kbd>j</kbd> / <kbd>k</kbd> next / previous problem</p>
+    <p>Made by <b>Vaasan</b>.</p>
+    <p class="muted">Source: <a href="https://github.com/24f2004655/SC-oppe-practice-site" target="_blank" rel="noopener">24f2004655/SC-oppe-practice-site</a>. Found a wrong test? Open an issue there.</p>
+    <div class="actions"><button value="ok">Close</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-exam">
+  <form method="dialog" id="exam-form">
+    <h3>Exam mode</h3>
+    <p class="muted">Random problems from the list, a countdown, and no reference solution until you finish. Only problems whose tests were verified are used.</p>
+    <label>Number of problems <select id="ex-n"><option>2</option><option selected>3</option><option>5</option><option>8</option></select></label>
+    <label>Time (minutes) <select id="ex-min"><option>15</option><option selected>30</option><option>60</option><option>90</option></select></label>
+    <label>Topic <select id="ex-topic"><option value="">Any</option>
+      <option value="basics">Weeks 1-3</option><option value="grep">Week 4</option><option value="script">Weeks 5-7</option><option value="sed">Week 8</option><option value="awk">Week 9</option></select></label>
+    <label class="check"><input id="ex-unsolved" type="checkbox" checked> Only problems I have not solved yet</label>
+    <div class="actions"><button value="cancel" class="ghost">Cancel</button><button id="ex-start" value="ok">Start</button></div>
+  </form>
+</dialog>
+<dialog id="dlg-result"><form method="dialog"><h3>Exam finished</h3><div id="exam-result"></div><div class="actions"><button value="ok">Close</button></div></form></dialog>
+
+<dialog id="dlg-runner">
+  <form method="dialog">
+    <h3>Runner</h3>
+    <label class="radio"><input type="radio" name="rtype" value="local"> <b>Local helper</b> <span class="muted">recommended: real GNU tools, instant</span></label>
+    <div class="indent" id="cfg-local">
+      <p class="muted">On your computer (Linux, macOS, or WSL) run <code>python3 oppe_helper.py</code>, then paste its token here.</p>
+      <label>URL <input id="in-url" type="text" value="http://127.0.0.1:8787"></label>
+      <label>Token <input id="in-token" type="password" autocomplete="off"></label>
+    </div>
+    <label class="radio"><input type="radio" name="rtype" value="webvm"> <b>In-browser Debian (WebVM / CheerpX)</b> <span class="muted">no install, slower first load, needs a static host</span></label>
+    <div class="indent" id="cfg-webvm">
+      <label>CheerpX module URL <input id="in-cx" type="text"></label>
+      <label>Disk image URL <input id="in-disk" type="text"></label>
+    </div>
+    <label class="radio"><input type="radio" name="rtype" value="none"> <b>No runner</b> <span class="muted">just read; copy the program and run it yourself</span></label>
+    <div class="actions">
+      <button value="cancel" class="ghost">Cancel</button>
+      <button id="btn-connect" value="ok">Save and connect</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="vendor/marked.min.js" onerror="document.write('<script src=marked.min.js><\/script>')"></script>
+<script src="data.js?v=20261205b"></script>
+<script src="data-vm.js?v=20261205b" onerror="void 0"></script>
+<script src="notes.js?v=20261205b" onerror="void 0"></script>
+<script type="module" src="app.js?v=20261205b"></script>
+</body>
+</html>

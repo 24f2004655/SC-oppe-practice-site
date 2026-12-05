@@ -3,7 +3,7 @@
 A static practice site for the IITM BS *System Commands* course: 126 OPPE problems
 (22T2, 22T3, 23T1, 23T2, 23T3, 25T2, from [hashkrish/se2001-notes](https://github.com/hashkrish/se2001-notes))
 and 57 input/output questions from the course VM (OPPE practice, NPPE, week-wise PPAs, sed/awk/grep/bash sets).
-Code and progress are saved in your browser (localStorage); use Export/Import to back them up.
+Made by Vaasan. Code and progress are saved in your browser (localStorage); use Export/Import to back them up.
 
 Live site: https://24f2004655.github.io/SC-oppe-practice-site/
 
@@ -20,7 +20,8 @@ Live site: https://24f2004655.github.io/SC-oppe-practice-site/
 
 | Path | What it is |
 |---|---|
-| `index.html`, `app.js`, `runner.js`, `style.css` | the site |
+| `index.html`, `landing.css` | the front page |
+| `practice.html`, `app.js`, `runner.js`, `style.css` | the practice app |
 | `data.js`, `data-vm.js` | the problems, tests and reference solutions (generated, see `tools/`) |
 | `vendor/` | `marked.min.js` (Markdown) and a static `gawk` for the in-browser Debian |
 | `coi-serviceworker.js` | enables cross-origin isolation, needed by the in-browser Debian |

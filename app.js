@@ -654,7 +654,7 @@ function renderHome(auto) {
         <button class="rcard ghost" id="h-webvm"><b>In your browser</b><span>No install. A Debian shell runs in this tab; first load takes a minute.</span></button>
         <button class="rcard ghost" id="h-local"><b>On your computer</b><span>Fastest and exact GNU tools. Run <code>python3 oppe_helper.py</code> (Linux, macOS or WSL).</span></button>
       </div></div>` : ""}
-    <p class="muted small">Progress and code are saved in this browser only. Use Export in the sidebar to back them up. <a href="#" id="h-about">About and credits</a></p>
+    <p class="muted small">Progress and code are saved in this browser only. Use Export in the sidebar to back them up. <a href="#" id="h-about">About and credits</a> · Made by Vaasan · <a href="./">Front page</a></p>
   </div>`;
   const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
   on("#h-continue", () => openProblem(last.id));
@@ -763,6 +763,7 @@ window.addEventListener("hashchange", () => {
 updateExamBar();
 const first = decodeURIComponent((location.hash || "").slice(1));
 if (first.startsWith("notes-")) openNotes(first.slice(6));
+if (first.startsWith("topic-") && TOPICS[first.slice(6)]) { $("#f-topic").value = first.slice(6); $("#f-status").value = "todo"; renderList(); const f0 = visible()[0]; if (f0) openProblem(f0.id); }
 if (first && P.some((p) => p.id === first)) openProblem(first);
-else if (!first.startsWith("notes-")) renderHome(true);
+else if (!first.startsWith("notes-") && !first.startsWith("topic-")) renderHome(true);
 if (store.runner.type !== "none") connectRunner();
