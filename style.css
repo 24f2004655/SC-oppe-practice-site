@@ -406,7 +406,7 @@ label.check:hover { color: var(--text); }
 .tip i { font: italic 700 10px/1 var(--mono); }
 .tip:hover, .tip:focus-visible { border-color: var(--accent); color: var(--accent); }
 .tip::after {
-  content: attr(data-tip); position: absolute; left: -8px; top: calc(100% + 8px); z-index: 20; width: 250px; padding: 9px 11px;
+  content: attr(data-tip); position: absolute; left: -150px; top: calc(100% + 8px); z-index: 20; width: 232px; padding: 9px 11px;
   background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-card);
   font: 400 12.5px/1.5 var(--sans); box-shadow: 0 10px 28px -10px rgba(0,0,0,.55);
   opacity: 0; transform: translateY(-3px); pointer-events: none; transition: opacity .12s, transform .12s;
@@ -428,15 +428,19 @@ textarea.own-in { resize: vertical; }
 .checkrow .iconbtn { margin-left: auto; width: 28px; height: 28px; padding: 0; display: inline-grid; place-content: center; color: var(--muted); background: transparent; border-color: transparent; }
 .checkrow .iconbtn:hover { color: var(--text); background: var(--panel2); border-color: var(--line); filter: none; }
 #sidebar { position: relative; }
-#resizer { position: absolute; top: 0; right: -4px; width: 8px; height: 100%; z-index: 25; cursor: col-resize; touch-action: none; }
-#resizer::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: var(--accent); opacity: 0; transition: opacity .12s; }
+#resizer { position: absolute; top: 0; right: 0; width: 6px; height: 100%; z-index: 25; cursor: col-resize; touch-action: none; }
+#resizer::after { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 2px; background: var(--accent); opacity: 0; transition: opacity .12s; }
 #resizer:hover::after, #resizer:focus-visible::after, body.resizing #resizer::after { opacity: .85; }
 body.resizing { cursor: col-resize; user-select: none; }
 body.resizing * { pointer-events: none; }
 body.resizing #resizer { pointer-events: auto; }
 @media (min-width: 801px) {
-  html.side-off #app { grid-template-columns: minmax(0, 1fr); }
-  html.side-off #sidebar { display: none; }
+  #app { transition: grid-template-columns .26s cubic-bezier(.2,.7,.2,1); }
+  body.resizing #app { transition: none; }
+  #sidebar { min-width: 0; overflow: hidden; }
+  #sidebar > :not(#resizer) { min-width: var(--side, 330px); }
+  html.side-off #app { grid-template-columns: 0 minmax(0, 1fr); }
+  html.side-off #sidebar { visibility: hidden; opacity: 0; border-right-width: 0; transition: opacity .18s, visibility 0s .26s; }
   html.side-off #btn-menu { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex: none; }
   #btn-menu { display: none; }
 }
@@ -472,3 +476,46 @@ body.resizing #resizer { pointer-events: auto; }
 .dd-grp:first-child { padding-top: 5px; }
 select[aria-expanded="true"] { border-color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .dd-pop { animation: none; } }
+
+/* ---------------------------------------------------------------- smooth motion everywhere */
+:root { --ease: cubic-bezier(.2,.7,.2,1); }
+html { scroll-behavior: smooth; }
+button, a.btn, a.btnlink, select, input, textarea, .item, .trow, .rcard, .stat, .badge, #list .group, .test > summary, .win {
+  transition: background-color .16s var(--ease), border-color .16s var(--ease), color .16s var(--ease), box-shadow .2s var(--ease), filter .16s, transform .16s var(--ease), opacity .16s;
+}
+button:not(:disabled):hover, a.btn:hover { transform: translateY(-1px); }
+button:not(:disabled):active, a.btn:active { transform: translateY(0); }
+.trow:hover, .rcard:hover, .stat:hover { transform: translateY(-1px); }
+.item { transition: background-color .14s, box-shadow .14s; }
+select { transition: border-color .16s, background-color .16s; }
+/* colours glide when the theme changes */
+html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *::after { transition: background-color .35s ease, border-color .35s ease, color .35s ease, fill .35s ease, box-shadow .35s ease !important; }
+/* a problem, the dashboard and dialogs ease in */
+#content > article, #content > #welcome, #content > .notes, #content > * { animation: rise .26s var(--ease) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+dialog[open] { animation: dlgin .2s var(--ease); }
+dialog[open]::backdrop { animation: fadein .2s ease; }
+@keyframes dlgin { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+.test[open] > :not(summary) { animation: fadein .2s ease; }
+#examx, #exambar { animation: fadein .2s ease; }
+.tip::after { transition: opacity .16s, transform .16s var(--ease); }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}
+
+/* ---------------------------------------------------------------- "Made by Vaasan" */
+.made { display: inline-flex; align-items: center; gap: 10px; margin: 18px 0 0; padding: 6px 16px 6px 6px; border-radius: 999px; text-decoration: none;
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--line)); background: color-mix(in srgb, var(--accent) 11%, transparent); color: var(--muted); font-size: 13.5px; line-height: 1.25; }
+.made b { color: var(--text); font-weight: 700; letter-spacing: -.005em; }
+.made-av { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-content: center; background: var(--accent); color: var(--on-accent); font: 700 15px var(--mono); }
+.made-t { display: flex; flex-direction: column; }
+.made-t small { display: block; margin: 0; font-size: 12px; color: var(--muted); }
+.made.sm { padding: 4px 12px 4px 4px; margin-top: 12px; font-size: 13px; }
+.made.sm .made-av { width: 24px; height: 24px; font-size: 12.5px; }
+.byline { font: 12px var(--mono); color: var(--muted); margin-top: 3px; }
+.byline b { color: var(--accent); font-weight: 700; }
+.made-foot { color: var(--muted); } .made-foot b { color: var(--accent); font-weight: 700; font-size: 14px; } .made-foot i { font-style: normal; opacity: .6; margin: 0 4px; }
+.made-l { white-space: nowrap; }
+.made.sm .made-t { justify-content: center; }
