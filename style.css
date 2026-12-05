@@ -505,7 +505,7 @@ dialog[open]::backdrop { animation: fadein .2s ease; }
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
 }
 
-/* ---------------------------------------------------------------- "Made by Vaasan" */
+/* ---------------------------------------------------------------- "Made by Vaikunthavaasan" */
 .made { display: inline-flex; align-items: center; gap: 10px; margin: 18px 0 0; padding: 6px 16px 6px 6px; border-radius: 999px; text-decoration: none;
   border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--line)); background: color-mix(in srgb, var(--accent) 11%, transparent); color: var(--muted); font-size: 13.5px; line-height: 1.25; }
 .made b { color: var(--text); font-weight: 700; letter-spacing: -.005em; }
@@ -519,3 +519,4 @@ dialog[open]::backdrop { animation: fadein .2s ease; }
 .made-foot { color: var(--muted); } .made-foot b { color: var(--accent); font-weight: 700; font-size: 14px; } .made-foot i { font-style: normal; opacity: .6; margin: 0 4px; }
 .made-l { white-space: nowrap; }
 .made.sm .made-t { justify-content: center; }
+.made-foot b { padding: 1px 9px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); }
