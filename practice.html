@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>System Commands OPPE Practice</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%230f1419%27/%3E%3Cpath d=%27M7 10l7 6-7 6%27 stroke=%27%235aa9ff%27 stroke-width=%273%27 fill=%27none%27/%3E%3Cpath d=%27M17 23h9%27 stroke=%27%235aa9ff%27 stroke-width=%273%27/%3E%3C/svg%3E">
-<script>try{var t=localStorage.getItem("oppe-theme")||"auto";if(t==="auto")t=matchMedia("(prefers-color-scheme: light)").matches?"daylight":"midnight";document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{var t=localStorage.getItem("oppe-theme")||"auto";if(t==="auto")t=matchMedia("(prefers-color-scheme: light)").matches?"daylight":"midnight";document.documentElement.dataset.theme=t}catch(e){}try{var w=localStorage.getItem("oppe-side");if(w)document.documentElement.style.setProperty("--side",w+"px");if(localStorage.getItem("oppe-side-off")==="1")document.documentElement.classList.add("side-off")}catch(e){}</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="scrim"></div>
 <div id="app">
   <aside id="sidebar">
+    <div id="resizer" role="separator" aria-orientation="vertical" aria-label="Resize sidebar (double-click to reset)" tabindex="0" title="Drag to resize · double-click to reset"></div>
     <header>
       <h1><a href="./" title="Front page" class="logo-link">oppe-practice</a></h1>
       <div id="progress" class="muted"></div>
@@ -50,6 +51,7 @@
       <div class="checkrow">
         <label class="check"><input id="f-reliable" type="checkbox"><span>Verified tests only</span></label>
         <span class="tip" tabindex="0" role="note" aria-label="About verified tests" data-tip="Shows only problems where the reference solution passed every test when I ran it with real GNU bash, sed and gawk. If your answer fails one of these, the mistake is probably yours and not the test's."><i>i</i></span>
+        <button id="btn-collapse" class="iconbtn" type="button" title="Hide the problem list (Ctrl+B)" aria-label="Hide sidebar"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M6 2.5v11M10.5 6.5 8.8 8l1.7 1.5"/></svg></button>
       </div>
     </div>
     <nav id="list"></nav>
@@ -63,7 +65,7 @@
 
   <main>
     <div id="runnerbar">
-      <button id="btn-menu" class="ghost" aria-label="Show the problem list">☰ Problems</button>
+      <button id="btn-menu" title="Show or hide the problem list (Ctrl+B)" class="ghost" aria-label="Show the problem list">☰ Problems</button>
       <a id="link-front" class="btnlink" href="./" title="Back to the front page">⌂ Home</a>
       <button id="btn-home" class="ghost" title="Dashboard: progress and quick actions" aria-label="Dashboard">Dashboard</button>
       <span id="runner-dot" class="dot off"></span>
@@ -133,10 +135,10 @@
 </dialog>
 
 <script src="vendor/marked.min.js" onerror="document.write('<script src=marked.min.js><\/script>')"></script>
-<script src="themes.js?v=20261205n"></script>
-<script src="data.js?v=20261205n"></script>
-<script src="data-vm.js?v=20261205n" onerror="void 0"></script>
-<script src="notes.js?v=20261205n" onerror="void 0"></script>
-<script type="module" src="app.js?v=20261205n"></script>
+<script src="themes.js?v=20261205p"></script>
+<script src="data.js?v=20261205p"></script>
+<script src="data-vm.js?v=20261205p" onerror="void 0"></script>
+<script src="notes.js?v=20261205p" onerror="void 0"></script>
+<script type="module" src="app.js?v=20261205p"></script>
 </body>
 </html>

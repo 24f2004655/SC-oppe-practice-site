@@ -225,6 +225,7 @@ function openProblem(id) {
     notices.push('<div class="notice info"><b>Writes outside the working directory.</b> The local helper refuses to run this one for safety. Use the in-browser Debian runner, or copy the full program and run it in a throwaway VM or container.</div>');
 
   const hasWrapper = p.prefix || p.suffix;
+  const resultsHtml = `<div class="results"><h3>Tests <span class="muted" id="testcount"></span></h3><div id="summary"></div><div id="tests"></div></div>`;
   const editor = `
     <div class="editor">
       <h3>Your answer</h3>
@@ -248,6 +249,7 @@ function openProblem(id) {
         <button id="b-all" class="ghost" data-needs-runner>Run all tests</button>
         <button id="b-copy" class="ghost" title="Copy the complete program to run in your own terminal">Copy full program</button>
         <button id="b-done" class="ghost">${store.done[p.id] ? "Mark as not solved" : "Mark as solved"}</button>
+        <span id="runchip" class="runchip" aria-live="polite"></span>
         <span class="spacer"></span>
         <button id="b-reset" class="ghost">Reset</button>
         <button id="b-sol" class="ghost">Show reference solution</button>
@@ -264,8 +266,7 @@ function openProblem(id) {
         <button id="own-cmp" data-needs-runner>Compare with reference</button>
       </div>
       <div id="own-out"></div>
-    </div>
-    <div class="results"><h3>Tests <span class="muted" id="testcount"></span></h3><div id="summary"></div><div id="tests"></div></div>`;
+    </div>`;
 
   const nb = neighbours(p.id);
   $("#content").innerHTML = `
@@ -286,7 +287,7 @@ function openProblem(id) {
         ${rel ? '<span class="badge ok">tests verified</span>' : ""}
         ${store.done[p.id] ? '<span class="badge ok">solved</span>' : ""}</div>
       <div class="cols">
-        <section class="col-l">${notices.join("")}<div class="statement">${md(p.statement)}</div></section>
+        <section class="col-l">${notices.join("")}<div class="statement">${md(p.statement)}</div>${resultsHtml}</section>
         <section class="col-r">${editor}</section>
       </div>
     </article>`;
@@ -297,6 +298,7 @@ function openProblem(id) {
   document.body.classList.remove("nav-open");
 
   renderTests(p, null);
+  new MutationObserver(() => { const s = $("#summary .summaryline"), c = $("#runchip"); if (c) { c.textContent = s ? s.textContent.replace(/….*$/, "…") : ""; c.className = "runchip " + (s && s.classList.contains("ok") ? "ok" : s && s.classList.contains("bad") ? "bad" : ""); } }).observe($("#summary"), { childList: true, subtree: true, characterData: true });
   const ta = $("#code");
   const refresh = setupEditor(ta, p);
   ta.addEventListener("input", () => { store.code[p.id] = ta.value; save(); });
@@ -348,11 +350,10 @@ function setupEditor(ta, p) {
     const v = ta.value;
     hl.innerHTML = highlight(v, p.kind) + (v.endsWith("\n") ? " " : "");
     const n = v.split("\n").length;
-    const rows = Math.max(n, 9);
-    ta.style.height = Math.min(rows, 30) * LH + 2 * PAD + 12 + "px";
+    const rows = Math.max(n, Math.ceil((ta.clientHeight || 400) / LH) + 1);
     const cur = v.slice(0, ta.selectionStart).split("\n").length;
     let g = "";
-    for (let i = 1; i <= Math.max(rows, 9); i++) g += `<div${i === cur ? ' class="cur"' : ""}>${i}</div>`;
+    for (let i = 1; i <= rows; i++) g += `<div${i === cur ? ' class="cur"' : ""}>${i}</div>`;
     gut.innerHTML = g;
     status();
   };
@@ -369,6 +370,7 @@ function setupEditor(ta, p) {
   ta.addEventListener("input", paint);
   ta.addEventListener("scroll", sync);
   ["keyup", "click", "focus"].forEach((ev) => ta.addEventListener(ev, status));
+  if (window.ResizeObserver) new ResizeObserver(() => paint()).observe(ta);
   paint(); sync();
   return paint;
 }
@@ -607,7 +609,23 @@ $("#list").addEventListener("keydown", (e) => {
   const g = e.target.closest(".group"); if (g) { e.preventDefault(); return toggleGroup(g); }
   const it = e.target.closest(".item"); if (it) { e.preventDefault(); openProblem(it.dataset.id); }
 });
-$("#btn-menu").onclick = () => document.body.classList.toggle("nav-open");
+const wide = () => matchMedia("(min-width: 801px)").matches;
+function setSide(off) { document.documentElement.classList.toggle("side-off", off); try { localStorage.setItem("oppe-side-off", off ? "1" : "0"); } catch (e) {} }
+$("#btn-menu").onclick = () => (wide() ? setSide(!document.documentElement.classList.contains("side-off")) : document.body.classList.toggle("nav-open"));
+$("#btn-collapse").onclick = () => (wide() ? setSide(true) : document.body.classList.remove("nav-open"));
+document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "b" && !e.shiftKey) { e.preventDefault(); $("#btn-menu").click(); } });
+(() => {
+  const rz = $("#resizer"), root = document.documentElement;
+  const set = (w) => { w = Math.max(250, Math.min(560, Math.round(w))); root.style.setProperty("--side", w + "px"); return w; };
+  rz.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); rz.setPointerCapture(e.pointerId); document.body.classList.add("resizing");
+    const mv = (ev) => set(ev.clientX);
+    const up = (ev) => { rz.removeEventListener("pointermove", mv); rz.removeEventListener("pointerup", up); document.body.classList.remove("resizing"); try { localStorage.setItem("oppe-side", String(set(ev.clientX))); } catch (e2) {} };
+    rz.addEventListener("pointermove", mv); rz.addEventListener("pointerup", up);
+  });
+  rz.addEventListener("dblclick", () => { root.style.removeProperty("--side"); try { localStorage.removeItem("oppe-side"); } catch (e) {} });
+  rz.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { const cur = $("#sidebar").getBoundingClientRect().width; const w = set(cur + (e.key === "ArrowRight" ? 20 : -20)); try { localStorage.setItem("oppe-side", String(w)); } catch (e2) {} } });
+})();
 $("#scrim").onclick = () => document.body.classList.remove("nav-open");
 document.addEventListener("keydown", (e) => {
   if (e.target.closest("input, textarea, select, dialog") || e.ctrlKey || e.metaKey || e.altKey || !current) return;

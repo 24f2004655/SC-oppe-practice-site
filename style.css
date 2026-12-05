@@ -85,7 +85,7 @@ input:focus, select:focus, textarea:focus, button:focus-visible, [tabindex]:focu
 kbd { background: var(--panel2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: 12px; }
 
 /* ---------------------------------------------------------------- shell */
-#app { display: grid; grid-template-columns: 330px 1fr; height: 100vh; }
+#app { display: grid; grid-template-columns: var(--side, 330px) 1fr; height: 100vh; }
 #sidebar { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
 #sidebar header { padding: 16px 16px 8px; }
 #sidebar h1 { margin: 0; font: 700 16px var(--mono); letter-spacing: -.01em; display: flex; align-items: center; gap: 8px; }
@@ -133,7 +133,7 @@ main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .dot.ok { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 25%, transparent); }
 .dot.busy { background: var(--warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 25%, transparent); }
 .dot.err { background: var(--bad); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 25%, transparent); }
-#content { overflow-y: auto; flex: 1; padding: 22px 28px 70px; }
+#content { container: content / inline-size; overflow-y: auto; flex: 1; padding: 22px 28px 70px; }
 #welcome { max-width: 680px; margin: 6vh auto 0; }
 #welcome h2 { font: 700 26px var(--mono); margin: 0 0 14px; }
 #welcome h2::before { content: "$ "; color: var(--accent); }
@@ -148,7 +148,7 @@ main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 14px; }
 .cols { display: block; }
 .col-l, .col-r { min-width: 0; }
-@media (min-width: 1100px) {
+@container content (min-width: 900px) {
   .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 28px; align-items: start; }
 }
 .statement { border-top: 1px solid var(--line); padding-top: 4px; font-size: 14.5px; }
@@ -416,3 +416,38 @@ label.check:hover { color: var(--text); }
 .btnrow select#own-load { min-width: 170px; }
 textarea.own-in { resize: vertical; }
 @supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: var(--line) transparent; } }
+
+/* ---------------------------------------------------------------- adjustable layout: hide / resize sidebar, fixed editor height, results in left column */
+:root { --ed-h: clamp(380px, 58vh, 760px); }
+.ed { height: var(--ed-h); grid-template-rows: minmax(0, 1fr); }
+.gutter, .ed-main { height: 100%; }
+.ed-main textarea { height: 100%; }
+.results { margin-top: 8px; }
+.runchip { font: 600 12px var(--mono); color: var(--muted); padding: 0 4px; white-space: nowrap; }
+.runchip.ok { color: var(--ok); } .runchip.bad { color: var(--bad); }
+.checkrow .iconbtn { margin-left: auto; width: 28px; height: 28px; padding: 0; display: inline-grid; place-content: center; color: var(--muted); background: transparent; border-color: transparent; }
+.checkrow .iconbtn:hover { color: var(--text); background: var(--panel2); border-color: var(--line); filter: none; }
+#sidebar { position: relative; }
+#resizer { position: absolute; top: 0; right: -4px; width: 8px; height: 100%; z-index: 25; cursor: col-resize; touch-action: none; }
+#resizer::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: var(--accent); opacity: 0; transition: opacity .12s; }
+#resizer:hover::after, #resizer:focus-visible::after, body.resizing #resizer::after { opacity: .85; }
+body.resizing { cursor: col-resize; user-select: none; }
+body.resizing * { pointer-events: none; }
+body.resizing #resizer { pointer-events: auto; }
+@media (min-width: 801px) {
+  html.side-off #app { grid-template-columns: minmax(0, 1fr); }
+  html.side-off #sidebar { display: none; }
+  html.side-off #btn-menu { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex: none; }
+  #btn-menu { display: none; }
+}
+@media (max-width: 800px) { #resizer, #btn-collapse { display: none; } }
+@media (max-width: 800px) { #btn-collapse { display: none; } }
+
+/* narrow layout: statement, then editor, then tests */
+.cols { display: flex; flex-direction: column; }
+.col-l { display: contents; }
+.col-l > .statement { order: 1; } .col-r { order: 2; } .col-l > .results { order: 3; }
+@container content (min-width: 900px) {
+  .cols { display: grid; }
+  .col-l { display: block; }
+}
