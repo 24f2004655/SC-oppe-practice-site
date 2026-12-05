@@ -116,12 +116,18 @@ export class WebVMRunner {
       }
       if (!res.ok) throw new Error("HTTP " + res.status + " fetching " + url);
       const bin = new Uint8Array(await res.arrayBuffer());
-      await this.data.writeFile("/gawk", bin);
+      const want = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bin))].map((b) => b.toString(16).padStart(2, "0")).join("");
+      // Pass the binary as base64 text: a raw binary written through the data device arrived corrupted (Exec format error).
+      let b64 = "";
+      for (let i = 0; i < bin.length; i += 0x8000) b64 += btoa(String.fromCharCode.apply(null, bin.subarray(i, i + 0x8000)));
+      await this.data.writeFile("/gawk.b64", new TextEncoder().encode(b64));
       const inst = await this._exec(
-        "cp /data/gawk /usr/local/bin/gawk && chmod 755 /usr/local/bin/gawk && " +
+        "mkdir -p /usr/local/bin && base64 -d /data/gawk.b64 > /usr/local/bin/gawk && chmod 755 /usr/local/bin/gawk && " +
         "ln -sf /usr/local/bin/gawk /usr/local/bin/awk && " +
         "ln -sf /usr/local/bin/gawk /etc/alternatives/awk 2>/dev/null; " +
-        "/usr/local/bin/gawk --version | head -1", "");
+        "sha256sum /usr/local/bin/gawk; /usr/local/bin/gawk --version | head -1", "", 60);
+      const got = (/^([0-9a-f]{64})/m.exec(inst.stdout) || [])[1];
+      if (got !== want) throw new Error("the copied file is damaged (checksum " + String(got).slice(0, 8) + " instead of " + want.slice(0, 8) + ")");
       if (!/GNU Awk/.test(inst.stdout)) throw new Error("installed file did not run: " + (inst.stderr || inst.stdout).trim().slice(0, 200));
     } catch (e) {
       this.gawkNote = " · WARNING: GNU awk not installed (" + (e.message || e) + "); awk problems may fail";

@@ -20,16 +20,34 @@
     <div id="filters">
       <input id="f-search" type="search" placeholder="Search problems…" autocomplete="off">
       <div class="row">
-        <select id="f-term" title="Term"></select>
+        <select id="f-term" title="Set"></select>
         <select id="f-kind" title="Tool">
           <option value="">All tools</option>
           <option value="bash">bash</option><option value="sed">sed</option><option value="awk">awk</option>
         </select>
+      </div>
+      <div class="row">
+        <select id="f-topic" title="Topic (detected from the problem; matches the course weeks)">
+          <option value="">All topics</option>
+          <option value="basics">Weeks 1-3 · files, links, redirection</option>
+          <option value="grep">Week 4 · grep, regex, find</option>
+          <option value="script">Weeks 5-7 · bash scripting</option>
+          <option value="sed">Week 8 · sed</option>
+          <option value="awk">Week 9 · awk</option>
+        </select>
         <select id="f-status" title="Status">
-          <option value="">All</option>
+          <option value="">Any status</option>
           <option value="todo">To do</option>
           <option value="done">Solved</option>
+          <option value="failed">Failed last run</option>
+          <option value="tried">Tried, not solved</option>
+          <option value="new">Never tried</option>
         </select>
+      </div>
+      <div class="tools">
+        <button id="btn-notes" class="ghost" title="Concept notes by topic">Notes</button>
+        <button id="btn-exam" class="ghost" title="Timed practice with random problems">Exam mode</button>
+        <button id="btn-random" class="ghost" title="Open a random problem you have not solved (follows the filters)">Random</button>
       </div>
       <label class="check"><input id="f-reliable" type="checkbox"> Only problems whose tests I could verify</label>
     </div>
@@ -53,9 +71,11 @@
         <option value="dracula">Dracula</option><option value="nord">Nord</option>
         <option value="solarized">Solarized dark</option><option value="gruvbox">Gruvbox</option>
         <option value="terminal">Terminal green</option>
+        <option value="paper">Paper (light)</option><option value="solarlight">Solarized light</option>
       </select>
       <button id="btn-runner" class="ghost">Runner settings</button>
     </div>
+    <div id="exambar" hidden></div>
     <div id="content">
       <div id="welcome">
         <h2>pick a problem</h2>
@@ -66,6 +86,20 @@
     </div>
   </main>
 </div>
+
+<dialog id="dlg-exam">
+  <form method="dialog" id="exam-form">
+    <h3>Exam mode</h3>
+    <p class="muted">Random problems from the list, a countdown, and no reference solution until you finish. Only problems whose tests were verified are used.</p>
+    <label>Number of problems <select id="ex-n"><option>2</option><option selected>3</option><option>5</option><option>8</option></select></label>
+    <label>Time (minutes) <select id="ex-min"><option>15</option><option selected>30</option><option>60</option><option>90</option></select></label>
+    <label>Topic <select id="ex-topic"><option value="">Any</option>
+      <option value="basics">Weeks 1-3</option><option value="grep">Week 4</option><option value="script">Weeks 5-7</option><option value="sed">Week 8</option><option value="awk">Week 9</option></select></label>
+    <label class="check"><input id="ex-unsolved" type="checkbox" checked> Only problems I have not solved yet</label>
+    <div class="actions"><button value="cancel" class="ghost">Cancel</button><button id="ex-start" value="ok">Start</button></div>
+  </form>
+</dialog>
+<dialog id="dlg-result"><form method="dialog"><h3>Exam finished</h3><div id="exam-result"></div><div class="actions"><button value="ok">Close</button></div></form></dialog>
 
 <dialog id="dlg-runner">
   <form method="dialog">
@@ -92,6 +126,7 @@
 <script src="vendor/marked.min.js" onerror="document.write('<script src=marked.min.js><\/script>')"></script>
 <script src="data.js"></script>
 <script src="data-vm.js" onerror="void 0"></script>
+<script src="notes.js" onerror="void 0"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

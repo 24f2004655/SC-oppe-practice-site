@@ -2,12 +2,32 @@ import { LocalRunner, WebVMRunner, WEBVM_DEFAULTS } from "./runner.js";
 import { highlight } from "./highlight.js";
 
 const P = window.PROBLEMS || [];
+
+// ---------------------------------------------------------------- topics (weeks of the course)
+const TOPICS = {
+  basics: ["Weeks 1-3", "files, links, redirection"],
+  grep: ["Week 4", "grep, regex, find"],
+  script: ["Weeks 5-7", "bash scripting"],
+  sed: ["Week 8", "sed"],
+  awk: ["Week 9", "awk"],
+};
+function topicOf(p) {
+  const ppa = /^vm-ppa_(\d+)\./.exec(p.id);
+  if (ppa) { const w = +ppa[1]; return w <= 3 ? "basics" : w === 4 ? "grep" : w <= 7 ? "script" : w === 8 ? "sed" : "awk"; }
+  const sol = p.solution || "";
+  if (p.kind === "awk" || /\bg?awk\b/.test(sol)) return "awk";
+  if (p.kind === "sed" || /\bsed\b/.test(sol)) return "sed";
+  if (/\b(e?grep|find)\b/.test(sol) || /\bregular expression|regex\b/i.test(p.statement || "")) return "grep";
+  if (/\b(function|while|for|if|case|getopts)\b|\$[1-9@#]/.test(sol) || /\bfunction\b/i.test(p.name || "")) return "script";
+  return "basics";
+}
+P.forEach((p) => { p.topic = topicOf(p); });
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 // ---------------------------------------------------------------- storage
 const KEY = "oppe-practice-v1";
-let store = { done: {}, code: {}, last: {}, inputs: {}, collapsed: {}, runner: { type: "none", url: "http://127.0.0.1:8787", token: "", cx: WEBVM_DEFAULTS.cx, disk: WEBVM_DEFAULTS.disk } };
+let store = { done: {}, code: {}, last: {}, inputs: {}, collapsed: {}, exam: null, examHistory: [], runner: { type: "none", url: "http://127.0.0.1:8787", token: "", cx: WEBVM_DEFAULTS.cx, disk: WEBVM_DEFAULTS.disk } };
 try {
   const raw = localStorage.getItem(KEY);
   if (raw) {
@@ -101,15 +121,22 @@ function fillTermFilter() {
   $("#f-term").innerHTML = '<option value="">All sets</option>' + terms.map((t) => `<option value="${t}">${termName(t)}</option>`).join("");
 }
 
+const lastOf = (p) => store.last[p.id];
 function visible() {
+  if (examActive()) return store.exam.ids.map((id) => P.find((p) => p.id === id)).filter(Boolean);
   const q = $("#f-search").value.trim().toLowerCase();
-  const term = $("#f-term").value, kind = $("#f-kind").value, status = $("#f-status").value;
+  const term = $("#f-term").value, kind = $("#f-kind").value, status = $("#f-status").value, topic = $("#f-topic").value;
   const rel = $("#f-reliable").checked;
   return P.filter((p) => {
     if (term && p.term !== term) return false;
     if (kind && p.kind !== kind) return false;
-    if (status === "done" && !store.done[p.id]) return false;
-    if (status === "todo" && store.done[p.id]) return false;
+    if (topic && p.topic !== topic) return false;
+    const d = !!store.done[p.id], l = lastOf(p);
+    if (status === "done" && !d) return false;
+    if (status === "todo" && d) return false;
+    if (status === "failed" && !(l && l.pass < l.total && !d)) return false;
+    if (status === "tried" && !(l && !d)) return false;
+    if (status === "new" && (l || d)) return false;
     if (rel && p.state !== "pass") return false;
     if (q && !(p._hay || (p._hay = (p.name + " " + p.title + " " + p.tags.join(" ") + " " + p.statement).toLowerCase())).includes(q)) return false;
     return true;
@@ -139,13 +166,19 @@ function renderList() {
       html += `<div class="item ${store.done[p.id] ? "done" : ""} ${current === p.id ? "active" : ""}" data-id="${p.id}" tabindex="0" role="button">
         <span class="tick"></span>
         <div><div class="t">${esc(probLabel(p))}${p.marks ? ` <span class="muted">(${p.marks})</span>` : ""}</div><div class="s">${esc(p.name)}</div></div>
-        <div>${p.kind !== "bash" ? `<span class="badge">${p.kind}</span> ` : ""}${warn}</div></div>`;
+        <div>${p.kind !== "bash" ? `<span class="badge">${p.kind}</span> ` : ""}${warn}${lastBadge(p)}</div></div>`;
     }
   }
   $("#list").innerHTML = html || '<div class="empty">No problems match these filters.</div>';
   const solved = P.filter((p) => store.done[p.id]).length;
   $("#progress").textContent = `${solved} / ${P.length} solved · showing ${items.length}`;
   $("#bar > i").style.width = (P.length ? (100 * solved) / P.length : 0) + "%";
+}
+
+function lastBadge(p) {
+  const l = lastOf(p);
+  if (!l || store.done[p.id]) return "";
+  return `<div class="last ${l.pass < l.total ? "bad" : "good"}" title="Last run: ${l.pass} of ${l.total} tests passed">${l.pass}/${l.total}</div>`;
 }
 
 function neighbours(id) {
@@ -233,7 +266,8 @@ function openProblem(id) {
           <button id="b-next" class="ghost" ${nb.next ? "" : "disabled"} title="Next problem in the list">Next →</button>
         </div>
       </div>
-      <div class="meta">${p.tags.map((t) => `<span class="badge">${esc(t)}</span>`).join("")}
+      <div class="meta"><span class="badge" title="Detected from the problem">${esc(TOPICS[p.topic][0])} · ${esc(TOPICS[p.topic][1])}</span>${p.tags.filter((t) => !/^week \d/.test(t)).map((t) => `<span class="badge">${esc(t)}</span>`).join("")}
+        <button id="b-notes" class="ghost notelink" style="padding:1px 9px;font-size:12px">Concept notes</button>
         ${rel ? '<span class="badge ok">tests verified</span>' : ""}
         ${store.done[p.id] ? '<span class="badge ok">solved</span>' : ""}</div>
       <div class="cols">
@@ -241,6 +275,8 @@ function openProblem(id) {
         <section class="col-r">${editor}</section>
       </div>
     </article>`;
+  $("#b-notes").onclick = () => openNotes(p.topic);
+  if (examActive()) { const sb = $("#b-sol"); if (sb) sb.remove(); }
   $("#b-prev").onclick = () => nb.prev && openProblem(nb.prev.id);
   $("#b-next").onclick = () => nb.next && openProblem(nb.next.id);
   document.body.classList.remove("nav-open");
@@ -271,7 +307,7 @@ function openProblem(id) {
     if (!confirm("Discard your code for this problem?")) return;
     delete store.code[p.id]; save(); openProblem(p.id);
   };
-  $("#b-sol").onclick = () => {
+  if ($("#b-sol")) $("#b-sol").onclick = () => {
     const box = $("#solbox");
     if (box.innerHTML) { box.innerHTML = ""; $("#b-sol").textContent = "Show reference solution"; return; }
     box.innerHTML = `<div class="solution"><div class="muted">${p.solutionBy === "claude" ? "Reference solution written by me (the source repo has none)" : "Reference solution from the source repo"}${p.state === "pass" ? "" : " (it did not pass every test here, so treat it as a hint)"}:</div><pre><code>${esc(p.solution)}</code></pre></div>`;
@@ -503,6 +539,7 @@ async function runTests(p, which) {
   $("#summary").innerHTML = `<div class="summaryline ${ok ? "ok" : "bad"}">${pass} / ${idxs.length} passed${ok ? " ✓" : ""}</div>`;
   store.last[p.id] = { pass, total: idxs.length, which, ts: Date.now() };
   if (ok && which === "all" && p.state === "pass") { store.done[p.id] = true; }
+  if (ok && which === "all" && examActive()) { store.exam.passed[p.id] = true; updateExamBar(); }
   save();
   renderList();
   if (ok && which === "all" && p.state === "pass") $("#b-done").textContent = "Mark as not solved";
@@ -526,7 +563,7 @@ $("#dlg-runner").addEventListener("close", () => {
 
 // ---------------------------------------------------------------- export / import
 $("#btn-export").onclick = () => {
-  const blob = new Blob([JSON.stringify({ app: "oppe-practice", version: 1, exportedAt: new Date().toISOString(), done: store.done, code: store.code, last: store.last, inputs: store.inputs }, null, 1)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify({ app: "oppe-practice", version: 1, exportedAt: new Date().toISOString(), done: store.done, code: store.code, last: store.last, inputs: store.inputs, examHistory: store.examHistory }, null, 1)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = "oppe-progress.json"; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -563,7 +600,71 @@ document.addEventListener("keydown", (e) => {
 });
 let searchTimer = 0;
 $("#f-search").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(renderList, 120); });
-["#f-term", "#f-kind", "#f-status", "#f-reliable"].forEach((s) => $(s).addEventListener("input", renderList));
+["#f-term", "#f-kind", "#f-topic", "#f-status", "#f-reliable"].forEach((s) => $(s).addEventListener("input", renderList));
+
+// ---------------------------------------------------------------- notes
+function openNotes(id) {
+  const N = window.NOTES || [];
+  if (!N.length) { $("#content").innerHTML = '<div class="notes"><p class="muted">Notes file not loaded.</p></div>'; return; }
+  const n = N.find((x) => x.id === id) || N[0];
+  current = null; renderList();
+  try { history.replaceState(null, "", "#notes-" + n.id); } catch (e) { /* ignore */ }
+  $("#content").innerHTML = `<div class="notes"><h2>Notes</h2>
+    <div class="muted">Short reminders per topic, grouped like the course weeks. Not a replacement for the lectures.</div>
+    <div class="tabs">${N.map((x) => `<button class="ghost ${x.id === n.id ? "on" : ""}" data-note="${x.id}">${esc(x.title.split(":")[0])}</button>`).join("")}</div>
+    <h3>${esc(n.title)} <span class="muted" style="font-size:13px">· ${esc(n.weeks)}</span></h3>
+    <div class="body">${md(n.md)}</div></div>`;
+  document.querySelectorAll("[data-note]").forEach((b) => { b.onclick = () => openNotes(b.dataset.note); });
+  document.body.classList.remove("nav-open");
+}
+
+// ---------------------------------------------------------------- exam mode
+function examActive() { return !!(store.exam && !store.exam.finished); }
+const fmt = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
+function updateExamBar() {
+  const bar = $("#exambar");
+  if (!examActive()) { bar.hidden = true; return; }
+  const left = store.exam.end - Date.now();
+  if (left <= 0) { finishExam(true); return; }
+  const solved = Object.keys(store.exam.passed).length;
+  bar.hidden = false;
+  bar.innerHTML = `<b>EXAM</b><span class="time ${left < 5 * 60000 ? "low" : ""}">${fmt(left)}</span><span>${solved} / ${store.exam.ids.length} passed (run <i>all</i> tests to count)</span><span class="spacer"></span><button id="ex-finish" class="ghost">Finish exam</button>`;
+  $("#ex-finish").onclick = () => { if (confirm("Finish the exam now?")) finishExam(false); };
+}
+function startExam(n, minutes, topic, unsolved) {
+  const pool = P.filter((p) => p.state === "pass" && p.tests.length && !p.needsRoot && (!topic || p.topic === topic) && (!unsolved || !store.done[p.id]));
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  const picked = pool.slice(0, n);
+  if (!picked.length) { alert("No problems match those choices. Try another topic or untick 'only unsolved'."); return; }
+  store.exam = { ids: picked.map((p) => p.id), start: Date.now(), end: Date.now() + minutes * 60000, passed: {}, finished: false };
+  save(); renderList(); updateExamBar(); openProblem(picked[0].id);
+}
+function finishExam(timeUp) {
+  if (!examActive()) return;
+  const ex = store.exam;
+  const rows = ex.ids.map((id) => { const p = P.find((x) => x.id === id); return `<tr><td>${esc(probLabel(p))} <span class="muted">${esc(label(p))}</span></td><td>${ex.passed[id] ? '<span style="color:var(--ok)">passed all tests</span>' : '<span style="color:var(--bad)">not solved</span>'}</td></tr>`; }).join("");
+  const used = Math.min(Date.now(), ex.end) - ex.start;
+  $("#exam-result").innerHTML = `<p>${timeUp ? "Time is up. " : ""}You passed <b>${Object.keys(ex.passed).length} of ${ex.ids.length}</b> in ${fmt(used)}.</p><table class="examtable">${rows}</table><p class="muted">The reference solutions are available again.</p>`;
+  store.examHistory = [...(store.examHistory || []), { when: ex.start, total: ex.ids.length, passed: Object.keys(ex.passed).length, seconds: Math.round(used / 1000) }].slice(-50);
+  store.exam = null; save();
+  updateExamBar(); renderList(); if (current) openProblem(current);
+  $("#dlg-result").showModal();
+}
+$("#btn-exam").onclick = () => {
+  if (examActive()) { if (confirm("An exam is running. Finish it now?")) finishExam(false); return; }
+  $("#dlg-exam").showModal();
+};
+$("#dlg-exam").addEventListener("close", () => {
+  if ($("#dlg-exam").returnValue !== "ok") return;
+  startExam(+$("#ex-n").value, +$("#ex-min").value, $("#ex-topic").value, $("#ex-unsolved").checked);
+});
+setInterval(updateExamBar, 1000);
+$("#btn-notes").onclick = () => openNotes((current && P.find((p) => p.id === current) || {}).topic || "basics");
+$("#btn-random").onclick = () => {
+  const pool = visible().filter((p) => !store.done[p.id] && p.id !== current);
+  if (!pool.length) { alert("Nothing left in the current list."); return; }
+  openProblem(pool[Math.floor(Math.random() * pool.length)].id);
+};
 
 // ---------------------------------------------------------------- theme
 const THEME_KEY = "oppe-theme";
@@ -588,6 +689,8 @@ window.addEventListener("hashchange", () => {
   const id = decodeURIComponent((location.hash || "").slice(1));
   if (id && id !== current && P.some((p) => p.id === id)) openProblem(id);
 });
+updateExamBar();
 const first = decodeURIComponent((location.hash || "").slice(1));
+if (first.startsWith("notes-")) openNotes(first.slice(6));
 if (first && P.some((p) => p.id === first)) openProblem(first);
 if (store.runner.type !== "none") connectRunner();
