@@ -547,3 +547,11 @@ dialog[open]::backdrop { animation: fadein .2s ease; }
   #runner-text { display: none; }
 }
 @media (max-width: 560px) { #btn-home { display: inline-block; } #runnerbar #btn-runner, #runnerbar #btn-about { padding-inline: 9px; } }
+
+/* touch devices: comfortable tap targets */
+@media (pointer: coarse) {
+  button, a.btnlink, a.btn, select, .iconbtn { min-height: 40px; }
+  #runnerbar button, #runnerbar select, #runnerbar a.btnlink { min-height: 38px; }
+  .tip { width: 26px; height: 26px; }
+  .chk, .checkrow label { min-height: 36px; }
+}
