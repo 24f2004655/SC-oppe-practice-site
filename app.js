@@ -673,7 +673,6 @@ function renderHome(auto) {
         <button class="rcard ghost" id="h-local"><b>On your computer</b><span>Fastest and exact GNU tools. Run <code>python3 oppe_helper.py</code> (Linux, macOS or WSL).</span></button>
       </div></div>` : ""}
     <p class="muted small">Progress and code are saved in this browser only. Use Export in the sidebar to back them up. <a href="#" id="h-about">About and credits</a></p>
-    <p class="made sm"><span class="made-av" aria-hidden="true">V</span><span class="made-t"><span class="made-l">Made by <b>Vaasan</b></span></span></p>
   </div>`;
   const on = (id, f) => { const e = $(id); if (e) e.onclick = f; };
   on("#h-continue", () => openProblem(last.id));
