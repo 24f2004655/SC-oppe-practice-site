@@ -7,6 +7,17 @@ Made by Vaasan. Code and progress are saved in your browser (localStorage); use 
 
 Live site: https://24f2004655.github.io/SC-oppe-practice-site/
 
+**Unofficial.** This is a student project and is not affiliated with or endorsed by IIT Madras.
+
+## For students
+
+Open the live site and pick a runner under **Runner**:
+
+- **In-browser Debian**: no install. A real Debian shell runs in your tab (first load takes a minute).
+- **Local helper**: run `oppe_helper.py` on your own computer for instant runs (see below).
+
+Your progress and code stay in your browser. Use **Export** now and then to keep a backup.
+
 ## Features
 
 - 183 problems with a topic tag (course weeks), filters for failed / unsolved problems, and a random-unsolved button
@@ -41,6 +52,16 @@ GNU sed and gawk (on Windows use WSL). For the VM questions it also helps to hav
 (package `ncal`) and the `en_US.UTF-8` locale, because some expected outputs depend on them.
 The helper runs your code on your machine: only use a token you keep private.
 
+**Do not share a runner token and do not expose the helper or a hosted runner to the internet for others to use.**
+A runner executes whatever code it is sent. Everyone should use the in-browser Debian or their own local helper.
+
+## In-browser Debian: known limits
+
+All 57 course-VM questions and a sample of 14 OPPE problems were run in the in-browser Debian. Nearly all pass. The exceptions:
+`tree` is not installed there (PPA week 6 question 1), `uname -m` reports a 32-bit machine (PPA week 5 question 4),
+and the problems already marked "check" differ for the same reasons as on a real machine. After very many runs in one tab the
+in-browser VM can stop responding; the site then says so, and reloading the page restarts it.
+
 ## What "verified" means
 
 A problem is marked verified when the reference solution passes every test when run through the real
@@ -53,3 +74,11 @@ depend on the VM's locale or tool versions (marked "check").
     python3 tools/import_vm.py <se2001 dir> tools/solutions_vm vm.json && python3 tools/export_vm.py vm.json data-vm.js
 
 The scripts take their input and output paths as arguments (see the top of each file).
+
+## Credits and licence
+
+The code in this repository is released under the [MIT licence](LICENSE).
+
+The problem statements, tests and original solutions belong to their authors and to IIT Madras. They come from
+[hashkrish/se2001-notes](https://github.com/hashkrish/se2001-notes) and the course VM, and are included here only so students can practise.
+The concept notes, the site and the reference solutions marked "by me" are my own work.

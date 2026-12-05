@@ -169,11 +169,24 @@ export class WebVMRunner {
 
   run(program, stdin) {
     // serialise: the VM has one console buffer
-    this.queue = this.queue.then(async () => {
+    const job = this.queue.then(async () => {
+      if (this.stuck) throw new Error("The in-browser Debian is stuck from an earlier run. Reload this page to restart it.");
       // clean up state that root-path problems leave behind between tests
       const pre = "rm -rf /potato_recipes /todo.txt /newdir /a /b /file 2>/dev/null\n";
-      return this._exec(pre + program, stdin);
+      // CheerpX hands bash an absolute script path when a script is run as "./script.sh", so the wrappers'
+      // "../$(dirname "${BASH_SOURCE[0]}")/x.sh" lookups break. Running it as "bash ./script.sh" keeps the relative path, as on Linux.
+      const text = pre + program.replace(/^([ \t]*)\.\/script\.sh(?=\s|$)/gm, "$1bash ./script.sh");
+      let timer;
+      const guard = new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          this.stuck = true;
+          reject(new Error("The in-browser Debian stopped responding (the program probably never finished). Reload this page to restart it, then run again."));
+        }, 45000);
+      });
+      try { return await Promise.race([this._exec(text, stdin), guard]); } finally { clearTimeout(timer); }
     });
-    return this.queue;
+    this.queue = job.catch(() => {});
+    return job;
   }
+
 }
