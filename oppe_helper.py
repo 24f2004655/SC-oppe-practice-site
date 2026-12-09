@@ -204,6 +204,21 @@ def make_handler(token, allowed_origins):
             self.end_headers()
 
         def do_GET(self):
+            if self.path == "/sandbox-check":
+                # Harmless diagnostic: can this host give each run its own private root filesystem?
+                def probe(cmd):
+                    try:
+                        r = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
+                        return {"rc": r.returncode, "out": (r.stdout + r.stderr).strip()[:200]}
+                    except Exception as e:
+                        return {"error": str(e)[:200]}
+                return self._json(200, {
+                    "uid": os.getuid(),
+                    "userns": probe(["unshare", "--user", "--map-root-user", "--mount", "--pid", "--fork", "sh", "-c", "id -u; mount -t tmpfs tmpfs /mnt && echo tmpfs-ok"]),
+                    "overlay": probe(["unshare", "--user", "--map-root-user", "--mount", "sh", "-c", "mkdir -p /tmp/o/l /tmp/o/u /tmp/o/w /tmp/o/m && mount -t overlay overlay -o lowerdir=/tmp/o/l,upperdir=/tmp/o/u,workdir=/tmp/o/w /tmp/o/m && echo overlay-ok"]),
+                    "chroot": probe(["unshare", "--user", "--map-root-user", "--mount", "sh", "-c", "mkdir -p /tmp/r && mount --bind /tmp/r /tmp/r && echo bind-ok"]),
+                    "bwrap": shutil.which("bwrap") or None,
+                })
             if self.path != "/ping":
                 return self._json(404, {"error": "not found"})
             if self._authorised():
