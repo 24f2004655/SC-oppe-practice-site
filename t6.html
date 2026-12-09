@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>t6</title><pre id="log">...</pre>
+<script src="coi-serviceworker.js"></script>
+<script type="module">
+import { WebVMRunner } from "./runner.js?v=20261209g";
+window.__p={};
+if (window.crossOriginIsolated) { try {
+ const r=new WebVMRunner({}); await r.init(()=>{});
+ const P=window.PROBLEMS_LOAD;
+ const ids=["vm-ppa_6.1","22t2-oppe1-set_1-11","22t2-oppe1-set_1-12"];
+ await import("./data.js"); await import("./data-vm.js");
+ window.__p.res=[];
+ for(const id of ids){const p=window.PROBLEMS.find(x=>x.id===id); let ok=0;
+  for(const t of p.tests){const inp=t.input.endsWith("\n")?t.input:t.input+"\n";
+   const x=await r.run(p.pre+p.solution+p.post,inp); const n=s=>s.replace(/\s+$/,""); if(n(x.stdout)===n(t.output))ok++;}
+  window.__p.res.push(id+" "+ok+"/"+p.tests.length);}
+ window.__p.done=true;
+} catch(e){window.__p.err=String(e.message||e);window.__p.done=true;}}
+</script>

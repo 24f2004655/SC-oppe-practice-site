@@ -173,7 +173,7 @@ export class WebVMRunner {
       `( timeout ${timeoutSec} bash /oppe-run/cmd${n}.sh < /oppe-run/in${n}.txt > out.txt 2> err.txt; echo $? > rc.txt ); ` +
       `printf '\\n${tag}_OUT\\n'; cat out.txt; printf '\\n${tag}_ERR\\n'; cat err.txt; printf '\\n${tag}_RC\\n'; cat rc.txt; printf '\\n${tag}_END\\n'`;
     await this.cx.run("/bin/bash", ["-c", wrapper], {
-      env: ["HOME=/root", "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "LANG=C"],
+      env: ["HOME=/root", "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "LANG=C.UTF-8"],
       cwd: "/tmp", uid: 0, gid: 0,
     });
     const text = this.buf.replace(/\r\n/g, "\n");
