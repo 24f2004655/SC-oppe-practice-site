@@ -1,4 +1,4 @@
-import { LocalRunner, WebVMRunner, WEBVM_DEFAULTS } from "./runner.js?v=20261209e";
+import { LocalRunner, WebVMRunner, WEBVM_DEFAULTS } from "./runner.js?v=20261209f";
 import { highlight } from "./highlight.js";
 
 const P = window.PROBLEMS || [];
@@ -70,6 +70,24 @@ function vmStuck(e) {
   setRunnerBar("err", "In-browser Debian froze, restarting it in 3 seconds. Your code is saved.");
   setTimeout(() => location.reload(), 3000);
 }
+// The in-browser Debian wedges after a couple of hundred runs in one session (it ran 185 and 189 trivial runs before stopping).
+// So before a run that would push it past a safe count, reload the page to boot a fresh one and carry on with the same run.
+const VM_RUN_LIMIT = +new URLSearchParams(location.search).get("vmlimit") || 90;
+function refreshVmIfNeeded(need, act) {
+  if (!(runner instanceof WebVMRunner) || vmRestarting || runner.counter <= 8 || runner.counter + need <= VM_RUN_LIMIT) return false;
+  vmRestarting = true;
+  try { sessionStorage.setItem("oppe-resume", JSON.stringify({ h: location.hash, act })); } catch (e) { /* ignore */ }
+  setRunnerBar("busy", "Refreshing the in-browser Debian so it stays reliable (about 10 seconds). Your run continues afterwards.");
+  setTimeout(() => location.reload(), 300);
+  return true;
+}
+function resumeAfterRefresh() {
+  let rs = null;
+  try { rs = JSON.parse(sessionStorage.getItem("oppe-resume") || "null"); sessionStorage.removeItem("oppe-resume"); } catch (e) { /* ignore */ }
+  if (!rs || rs.h !== location.hash) return;
+  const id = { pub: "#b-pub", all: "#b-all", own: "#own-run", cmp: "#own-cmp" }[rs.act];
+  setTimeout(() => { const el = id && $(id); if (el && !el.disabled) el.click(); }, 400);
+}
 function setRunnerBar(state, text) {
   runnerState = state;
   $("#runner-dot").className = "dot " + state;
@@ -106,6 +124,7 @@ async function connectRunner() {
   try {
     await runner.init((m) => setRunnerBar("busy", m));
     setRunnerBar("ok", "Runner ready · " + runner.describe());
+    resumeAfterRefresh();
   } catch (e) {
     runner = null;
     setRunnerBar("err", String(e.message || e));
@@ -478,6 +497,7 @@ async function runOwn(p, both) {
   if (!code.trim() && both) { out.innerHTML = '<div class="notice">Write your answer first; then compare it with the reference.</div>'; return; }
   let stdin = $("#own-in").value;
   if (stdin !== "" && !stdin.endsWith("\n")) stdin += "\n";
+  if (refreshVmIfNeeded(both ? 2 : 1, both ? "cmp" : "own")) return;
   running = true;
   document.querySelectorAll("[data-needs-runner]").forEach((b) => { b.disabled = true; });
   const exec = async (program) => {
@@ -529,6 +549,7 @@ async function runTests(p, which) {
   const program = p.pre + code + p.post;
   const idxs = p.tests.map((t, i) => i).filter((i) => which === "all" || p.tests[i].vis === "public");
   if (!idxs.length) { $("#summary").innerHTML = '<div class="summaryline">No tests to run for this selection.</div>'; return; }
+  if (refreshVmIfNeeded(idxs.length, which === "all" ? "all" : "pub")) return;
   running = true;
   document.querySelectorAll("[data-needs-runner]").forEach((b) => { b.disabled = true; });
   const results = p.tests.map(() => null);
