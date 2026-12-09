@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>diag</title>
+<body style="font:14px monospace;background:#111;color:#ddd;padding:16px"><pre id="log">starting...</pre>
+<script src="coi-serviceworker.js"></script>
+<script src="data.js?v=20261209e"></script><script src="data-vm.js?v=20261209e"></script>
+<script type="module">
+import { WebVMRunner } from "./runner.js?v=20261209e";
+const q = new URLSearchParams(location.search), mode = q.get("mode") || "echo", N = +(q.get("n") || 400);
+const log = (m) => { document.getElementById("log").textContent = m; };
+const D = window.__d = { mode, runs: 0, times: [], hangAt: null, shaFirst: null, err: null, started: Date.now() };
+try {
+  const r = new WebVMRunner({});
+  await r.init((m) => log(m));
+  D.bootMs = Date.now() - D.started;
+  const P = window.PROBLEMS.find((p) => p.id === (q.get("id") || "23t3-oppe1-set_2-3"));
+  for (let i = 0; i < N; i++) {
+    const t0 = Date.now();
+    try {
+      if (mode === "echo") await r.run("echo hi\n", "");
+      else if (mode === "prob") { const t = P.tests[i % P.tests.length]; const s = t.input.endsWith("\n") ? t.input : t.input + "\n"; await r.run(P.pre + P.solution + P.post, s); }
+      else if (mode === "sha") { const x = await r.run('printf abc | shasum -a 256 | cut -c1-10\n', ""); if (D.shaFirst === null) D.shaFirst = { ms: Date.now() - t0, out: x.stdout, err: x.stderr }; }
+    } catch (e) { D.hangAt = i + 1; D.err = String(e.message || e).slice(0, 120); break; }
+    D.runs = i + 1; D.times.push(Date.now() - t0); log(`${mode} run ${D.runs}/${N} last ${Date.now() - t0}ms`);
+  }
+  D.done = true; log("DONE " + JSON.stringify({ runs: D.runs, hangAt: D.hangAt }));
+} catch (e) { D.err = String(e.message || e); D.done = true; log("ERROR " + D.err); }
+</script>
