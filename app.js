@@ -1,4 +1,4 @@
-import { LocalRunner, WebVMRunner, WEBVM_DEFAULTS } from "./runner.js?v=20261209d";
+import { LocalRunner, WebVMRunner, WEBVM_DEFAULTS } from "./runner.js?v=20261209e";
 import { highlight } from "./highlight.js";
 
 const P = window.PROBLEMS || [];

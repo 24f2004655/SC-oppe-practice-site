@@ -1,10 +1,10 @@
 <!doctype html><meta charset="utf-8"><title>sweep</title>
 <body style="font:14px monospace;background:#111;color:#ddd;padding:16px"><pre id="log">starting...</pre>
 <script src="coi-serviceworker.js"></script>
-<script src="data.js?v=20261209d"></script><script src="data-vm.js?v=20261209d"></script>
+<script src="data.js?v=20261209e"></script><script src="data-vm.js?v=20261209e"></script>
 <script type="module">
-import { WebVMRunner } from "./runner.js?v=20261209d";
-const KEY = "sweep-v1", log = (m) => { document.getElementById("log").textContent = m; };
+import { WebVMRunner } from "./runner.js?v=20261209e";
+const KEY = "sweep-v2", log = (m) => { document.getElementById("log").textContent = m; };
 const st = JSON.parse(localStorage.getItem(KEY) || '{"done":{},"fail":[],"hang":[],"n":0}');
 window.__st = st; const save = () => localStorage.setItem(KEY, JSON.stringify(st));
 const norm = (s) => s.split("\n").map((l) => l.replace(/\s+$/, "")).join("\n").replace(/\n+$/, "");
@@ -15,6 +15,7 @@ if (window.crossOriginIsolated) {
     const r = new WebVMRunner({});
     await r.init((m) => log(m));
     const probs = window.PROBLEMS.filter((p) => p.solution && p.tests && p.tests.length)
+      .filter((p) => !new URLSearchParams(location.search).get("ids") || new URLSearchParams(location.search).get("ids").split(",").includes(p.id))
       .sort((a, b) => (b.needsRoot ? 1 : 0) - (a.needsRoot ? 1 : 0));
     window.__total = probs.length;
     for (const p of probs) {

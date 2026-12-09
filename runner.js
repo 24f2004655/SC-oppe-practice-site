@@ -8,8 +8,9 @@
 //    programs with the machine's real bash / sed / gawk.
 // ---------------------------------------------------------------------------
 // The in-browser Debian's "ls -R" wrongly descends into symlinks to directories (find and ls -l report them correctly).
+// (It also reports x86_64 for uname, like the exam machine; CheerpX is 32-bit.)
 // This wrapper handles plain "ls -R" and gives real-Linux output whenever such a link exists, and otherwise calls the real ls.
-const LS_FIX = "ls() {\n  local a f fl=() paths=() simple=1\n  for a in \"$@\"; do\n    if [[ $a == -* ]]; then fl+=(\"$a\"); [[ $a =~ ^-[RaA1]+$ ]] || simple=0; else paths+=(\"$a\"); fi\n  done\n  local hasR=0; for f in \"${fl[@]}\"; do [[ $f == -*R* ]] && hasR=1; done\n  if [ $hasR = 1 ] && [ $simple = 1 ]; then\n    [ ${#paths[@]} -eq 0 ] && paths=(.)\n    local ok=1 p; for p in \"${paths[@]}\"; do [ -d \"$p\" ] || ok=0; done\n    if [ $ok = 1 ] && [ -n \"$(command find \"${paths[@]}\" -type l -xtype d -print -quit 2>/dev/null)\" ]; then\n      local nf=() first=1 d\n      for f in \"${fl[@]}\"; do f=${f//R/}; [ \"$f\" != \"-\" ] && nf+=(\"$f\"); done\n      for p in \"${paths[@]}\"; do\n        local dirs; dirs=$(command find \"$p\" -type d | command sed 's#/#\\x01#g' | LC_ALL=C command sort | command sed 's#\\x01#/#g')\n        while IFS= read -r d; do\n          [ $first = 1 ] || echo\n          first=0\n          echo \"$d:\"\n          command ls \"${nf[@]}\" -- \"$d\"\n        done <<< \"$dirs\"\n      done\n      return 0\n    fi\n  fi\n  command ls \"$@\"\n}\nexport -f ls\n";
+const LS_FIX = "ls() {\n  local a f fl=() paths=() simple=1\n  for a in \"$@\"; do\n    if [[ $a == -* ]]; then fl+=(\"$a\"); [[ $a =~ ^-[RaA1]+$ ]] || simple=0; else paths+=(\"$a\"); fi\n  done\n  local hasR=0; for f in \"${fl[@]}\"; do [[ $f == -*R* ]] && hasR=1; done\n  if [ $hasR = 1 ] && [ $simple = 1 ]; then\n    [ ${#paths[@]} -eq 0 ] && paths=(.)\n    local ok=1 p; for p in \"${paths[@]}\"; do [ -d \"$p\" ] || ok=0; done\n    if [ $ok = 1 ] && [ -n \"$(command find \"${paths[@]}\" -type l -xtype d -print -quit 2>/dev/null)\" ]; then\n      local nf=() first=1 d\n      for f in \"${fl[@]}\"; do f=${f//R/}; [ \"$f\" != \"-\" ] && nf+=(\"$f\"); done\n      for p in \"${paths[@]}\"; do\n        local dirs; dirs=$(command find \"$p\" -type d | command sed 's#/#\\x01#g' | LC_ALL=C command sort | command sed 's#\\x01#/#g')\n        while IFS= read -r d; do\n          [ $first = 1 ] || echo\n          first=0\n          echo \"$d:\"\n          command ls \"${nf[@]}\" -- \"$d\"\n        done <<< \"$dirs\"\n      done\n      return 0\n    fi\n  fi\n  command ls \"$@\"\n}\nexport -f ls\nuname() {\n  case \"$*\" in\n    \"-m\"|\"-p\"|\"-i\") echo x86_64 ;;\n    *) command uname \"$@\" | command sed 's/i[3-6]86/x86_64/g' ;;\n  esac\n}\nexport -f uname\n";
 
 export class LocalRunner {
   constructor(url, token) {
@@ -168,7 +169,7 @@ export class WebVMRunner {
     await this.data.writeFile(`/in${n}.txt`, stdin);
     this.buf = "";
     const wrapper =
-      `mkdir -p /tmp/w${n} && cd /tmp/w${n} && ` +
+      `rm -rf /tmp/w${n}; mkdir -p /tmp/w${n} && cd /tmp/w${n} && ` +
       `( timeout ${timeoutSec} bash /oppe-run/cmd${n}.sh < /oppe-run/in${n}.txt > out.txt 2> err.txt; echo $? > rc.txt ); ` +
       `printf '\\n${tag}_OUT\\n'; cat out.txt; printf '\\n${tag}_ERR\\n'; cat err.txt; printf '\\n${tag}_RC\\n'; cat rc.txt; printf '\\n${tag}_END\\n'`;
     await this.cx.run("/bin/bash", ["-c", wrapper], {
