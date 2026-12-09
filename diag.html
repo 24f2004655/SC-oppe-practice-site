@@ -18,6 +18,7 @@ try {
     try {
       if (mode === "echo") await r.run("echo hi\n", "");
       else if (mode === "prob") { const t = P.tests[i % P.tests.length]; const s = t.input.endsWith("\n") ? t.input : t.input + "\n"; await r.run(P.pre + P.solution + P.post, s); }
+      else if (mode === "inloop") { const x = await r._exec('c=0; for i in $(seq 1 ' + (q.get("k") || 600) + '); do ( timeout 10 bash -c "echo hi" ) >/dev/null 2>&1; c=$i; done; echo finished $c', "", 250); D.inloop = x; i = N; }
       else if (mode === "sha") { const x = await r.run('printf abc | shasum -a 256 | cut -c1-10\n', ""); if (D.shaFirst === null) D.shaFirst = { ms: Date.now() - t0, out: x.stdout, err: x.stderr }; }
     } catch (e) { D.hangAt = i + 1; D.err = String(e.message || e).slice(0, 120); break; }
     D.runs = i + 1; D.times.push(Date.now() - t0); log(`${mode} run ${D.runs}/${N} last ${Date.now() - t0}ms`);
