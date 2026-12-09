@@ -1,4 +1,4 @@
-import { LocalRunner, WebVMRunner, WEBVM_DEFAULTS } from "./runner.js?v=20261209b";
+import { LocalRunner, WebVMRunner, WEBVM_DEFAULTS } from "./runner.js?v=20261209c";
 import { highlight } from "./highlight.js";
 
 const P = window.PROBLEMS || [];
@@ -60,6 +60,15 @@ function compactRunner(text) {
   const kind = /local helper/i.test(text) ? "Local helper" : /webvm|debian|cheerpx/i.test(text) ? "In-browser Debian" : "Runner";
   const parts = [["bash", v(/bash, version (\d+\.\d+)/)], ["sed", v(/GNU sed\) (\d+\.\d+)/)], ["gawk", v(/GNU Awk (\d+\.\d+)/)]].filter((x) => x[1]).map((x) => x[0] + " " + x[1]);
   return "Ready · " + kind + (parts.length ? " · " + parts.join(" · ") : "");
+}
+// The in-browser Debian cannot be restarted in place, so when it freezes we reload the page (your code is saved) and boot a fresh one.
+let vmRestarting = false;
+function vmStuck(e) {
+  const m = String((e && e.message) || e || "");
+  if (!/Reload this page/.test(m) || vmRestarting) return;
+  vmRestarting = true;
+  setRunnerBar("err", "In-browser Debian froze, restarting it in 3 seconds. Your code is saved.");
+  setTimeout(() => location.reload(), 3000);
 }
 function setRunnerBar(state, text) {
   runnerState = state;
@@ -473,7 +482,7 @@ async function runOwn(p, both) {
   document.querySelectorAll("[data-needs-runner]").forEach((b) => { b.disabled = true; });
   const exec = async (program) => {
     try { return await runner.run(program, stdin); }
-    catch (e) { return { stdout: "", stderr: String(e.message || e), code: -1, timeout: false }; }
+    catch (e) { vmStuck(e); return { stdout: "", stderr: String(e.message || e), code: -1, timeout: false }; }
   };
   try {
     out.innerHTML = '<div class="summaryline">Running your program…</div>';
@@ -540,6 +549,7 @@ async function runTests(p, which) {
         try {
           r = await runner.run(program, stdin);
         } catch (e) {
+          vmStuck(e);
           r = { stdout: "", stderr: String(e.message || e), code: -1, timeout: false };
         }
         const status = compare(r.stdout, t.output);
