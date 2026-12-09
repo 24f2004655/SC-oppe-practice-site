@@ -100,7 +100,7 @@ export class WebVMRunner {
     this.cx = await CheerpX.Linux.create({
       mounts: [
         { type: "ext2", path: "/", dev: overlay },
-        { type: "dir", path: "/data", dev: this.data },
+        { type: "dir", path: "/oppe-run", dev: this.data },
         { type: "devs", path: "/dev" },
         { type: "devpts", path: "/dev/pts" },
         { type: "proc", path: "/proc" },
@@ -126,7 +126,7 @@ export class WebVMRunner {
       for (let i = 0; i < bin.length; i += 0x8000) b64 += btoa(String.fromCharCode.apply(null, bin.subarray(i, i + 0x8000)));
       await this.data.writeFile("/gawk.b64", new TextEncoder().encode(b64));
       const inst = await this._exec(
-        "mkdir -p /usr/local/bin && base64 -d /data/gawk.b64 > /usr/local/bin/gawk && chmod 755 /usr/local/bin/gawk && " +
+        "mkdir -p /usr/local/bin && base64 -d /oppe-run/gawk.b64 > /usr/local/bin/gawk && chmod 755 /usr/local/bin/gawk && " +
         "ln -sf /usr/local/bin/gawk /usr/local/bin/awk && " +
         "ln -sf /usr/local/bin/gawk /etc/alternatives/awk 2>/dev/null; " +
         "sha256sum /usr/local/bin/gawk; /usr/local/bin/gawk --version | head -1", "", 60);
@@ -146,7 +146,7 @@ export class WebVMRunner {
       let t64 = "";
       for (let i = 0; i < tb.length; i += 0x8000) t64 += btoa(String.fromCharCode.apply(null, tb.subarray(i, i + 0x8000)));
       await this.data.writeFile("/tree.b64", new TextEncoder().encode(t64));
-      const ti = await this._exec("mkdir -p /usr/local/bin && base64 -d /data/tree.b64 > /usr/local/bin/tree && chmod 755 /usr/local/bin/tree && /usr/local/bin/tree --version | head -1", "", 60);
+      const ti = await this._exec("mkdir -p /usr/local/bin && base64 -d /oppe-run/tree.b64 > /usr/local/bin/tree && chmod 755 /usr/local/bin/tree && /usr/local/bin/tree --version | head -1", "", 60);
       if (!/tree v/.test(ti.stdout)) throw new Error((ti.stderr || ti.stdout).trim().slice(0, 120));
     } catch (e) {
       this.treeNote = " · tree not installed (" + (e.message || e) + ")";
@@ -169,7 +169,7 @@ export class WebVMRunner {
     this.buf = "";
     const wrapper =
       `mkdir -p /tmp/w${n} && cd /tmp/w${n} && ` +
-      `( timeout ${timeoutSec} bash /data/cmd${n}.sh < /data/in${n}.txt > out.txt 2> err.txt; echo $? > rc.txt ); ` +
+      `( timeout ${timeoutSec} bash /oppe-run/cmd${n}.sh < /oppe-run/in${n}.txt > out.txt 2> err.txt; echo $? > rc.txt ); ` +
       `printf '\\n${tag}_OUT\\n'; cat out.txt; printf '\\n${tag}_ERR\\n'; cat err.txt; printf '\\n${tag}_RC\\n'; cat rc.txt; printf '\\n${tag}_END\\n'`;
     await this.cx.run("/bin/bash", ["-c", wrapper], {
       env: ["HOME=/root", "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "LANG=C"],
@@ -191,7 +191,7 @@ export class WebVMRunner {
     const job = this.queue.then(async () => {
       if (this.stuck) throw new Error("The in-browser Debian is stuck from an earlier run. Reload this page to restart it.");
       // clean up state that root-path problems leave behind between tests
-      const pre = "rm -rf /potato_recipes /todo.txt /newdir /a /b /file 2>/dev/null\n" + LS_FIX;
+      const pre = "rm -rf /potato_recipes /todo.txt /newdir /a /b /file /data 2>/dev/null\n" + LS_FIX;
       // CheerpX hands bash an absolute script path when a script is run as "./script.sh", so the wrappers'
       // "../$(dirname "${BASH_SOURCE[0]}")/x.sh" lookups break. Running it as "bash ./script.sh" keeps the relative path, as on Linux.
       const text = pre + program.replace(/^([ \t]*)\.\/script\.sh(?=\s|$)/gm, "$1bash ./script.sh");
