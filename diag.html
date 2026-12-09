@@ -3,8 +3,9 @@
 <script src="coi-serviceworker.js"></script>
 <script src="data.js?v=20261209e"></script><script src="data-vm.js?v=20261209e"></script>
 <script type="module">
-import { WebVMRunner } from "./runner.js?v=20261209e";
-const q = new URLSearchParams(location.search), mode = q.get("mode") || "echo", N = +(q.get("n") || 400);
+const q = new URLSearchParams(location.search);
+const { WebVMRunner } = await import(q.get("rt") || "./runner.js?v=20261209e");
+const q2 = 0, mode = q.get("mode") || "echo", N = +(q.get("n") || 400);
 const log = (m) => { document.getElementById("log").textContent = m; };
 const D = window.__d = { mode, runs: 0, times: [], hangAt: null, shaFirst: null, err: null, started: Date.now() };
 try {
