@@ -16,7 +16,6 @@ if (window.crossOriginIsolated) {
     await r.init((m) => log(m));
     const probs = window.PROBLEMS.filter((p) => p.solution && p.tests && p.tests.length)
       .sort((a, b) => (b.needsRoot ? 1 : 0) - (a.needsRoot ? 1 : 0));
-    window.__total = probs.length;
     for (const p of probs) {
       if (st.done[p.id]) continue;
       for (let i = 0; i < p.tests.length; i++) {
@@ -25,8 +24,8 @@ if (window.crossOriginIsolated) {
         log(`${Object.keys(st.done).length}/${probs.length} ${p.id} test ${i + 1}/${p.tests.length}  fails so far: ${st.fail.length}`);
         let res;
         try { res = await r.run(p.pre + p.solution + p.post, stdin); }
-        catch (e) { st.hang.push({ id: p.id, test: i + 1 }); st.skipped = (st.skipped || 0) + (p.tests.length - i - 1); st.done[p.id] = 1; save(); location.reload(); await new Promise(() => {}); }
-        if (!cmp(res.stdout, t.output)) { if (st.fail.length < 400) st.fail.push({ id: p.id, test: i + 1, refOK: p.refPass === p.refTotal, exp: t.output.slice(0, 200), got: res.stdout.slice(0, 200), err: (res.stderr || "").slice(0, 160) }); }
+        catch (e) { st.hang.push({ id: p.id, test: i + 1 }); st.done[p.id] = 1; save(); location.reload(); await new Promise(() => {}); }
+        if (!cmp(res.stdout, t.output)) { if (st.fail.length < 400) st.fail.push({ id: p.id, test: i + 1, root: !!p.needsRoot, refOK: p.refPass === p.refTotal, exp: t.output.slice(0, 300), got: res.stdout.slice(0, 300), err: (res.stderr || "").slice(0, 200) }); }
         st.n++;
       }
       st.done[p.id] = 1; save();
