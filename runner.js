@@ -7,6 +7,10 @@
 // 1. Local helper: a tiny Python HTTP server (helper/oppe_helper.py) that runs
 //    programs with the machine's real bash / sed / gawk.
 // ---------------------------------------------------------------------------
+// The in-browser Debian's "ls -R" wrongly descends into symlinks to directories (find and ls -l report them correctly).
+// This wrapper handles plain "ls -R" and gives real-Linux output whenever such a link exists, and otherwise calls the real ls.
+const LS_FIX = "ls() {\n  local a f fl=() paths=() simple=1\n  for a in \"$@\"; do\n    if [[ $a == -* ]]; then fl+=(\"$a\"); [[ $a =~ ^-[RaA1]+$ ]] || simple=0; else paths+=(\"$a\"); fi\n  done\n  local hasR=0; for f in \"${fl[@]}\"; do [[ $f == -*R* ]] && hasR=1; done\n  if [ $hasR = 1 ] && [ $simple = 1 ]; then\n    [ ${#paths[@]} -eq 0 ] && paths=(.)\n    local ok=1 p; for p in \"${paths[@]}\"; do [ -d \"$p\" ] || ok=0; done\n    if [ $ok = 1 ] && [ -n \"$(command find \"${paths[@]}\" -type l -xtype d -print -quit 2>/dev/null)\" ]; then\n      local nf=() first=1 d\n      for f in \"${fl[@]}\"; do f=${f//R/}; [ \"$f\" != \"-\" ] && nf+=(\"$f\"); done\n      for p in \"${paths[@]}\"; do\n        while IFS= read -r d; do\n          [ $first = 1 ] || echo\n          first=0\n          echo \"$d:\"\n          command ls \"${nf[@]}\" -- \"$d\"\n        done < <(command find \"$p\" -type d | command sed 's#/#\\x01#g' | LC_ALL=C command sort | command sed 's#\\x01#/#g')\n      done\n      return 0\n    fi\n  fi\n  command ls \"$@\"\n}\nexport -f ls\n";
+
 export class LocalRunner {
   constructor(url, token) {
     this.url = (url || "http://127.0.0.1:8787").replace(/\/+$/, "");
@@ -187,7 +191,7 @@ export class WebVMRunner {
     const job = this.queue.then(async () => {
       if (this.stuck) throw new Error("The in-browser Debian is stuck from an earlier run. Reload this page to restart it.");
       // clean up state that root-path problems leave behind between tests
-      const pre = "rm -rf /potato_recipes /todo.txt /newdir /a /b /file 2>/dev/null\n";
+      const pre = "rm -rf /potato_recipes /todo.txt /newdir /a /b /file 2>/dev/null\n" + LS_FIX;
       // CheerpX hands bash an absolute script path when a script is run as "./script.sh", so the wrappers'
       // "../$(dirname "${BASH_SOURCE[0]}")/x.sh" lookups break. Running it as "bash ./script.sh" keeps the relative path, as on Linux.
       const text = pre + program.replace(/^([ \t]*)\.\/script\.sh(?=\s|$)/gm, "$1bash ./script.sh");
