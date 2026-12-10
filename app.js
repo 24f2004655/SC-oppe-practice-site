@@ -1,4 +1,4 @@
-import { LocalRunner, WebVMRunner, WEBVM_DEFAULTS } from "./runner.js?v=20261209g";
+import { LocalRunner, WebVMRunner, WEBVM_DEFAULTS } from "./runner.js?v=20261210a";
 import { highlight } from "./highlight.js";
 
 const P = window.PROBLEMS || [];
@@ -736,6 +736,7 @@ function renderHome(auto) {
   document.body.classList.remove("nav-open");
 }
 $("#btn-home").onclick = () => renderHome();
+$("#btn-guide").onclick = () => openGuide();
 for (const id of ["#btn-about", "#btn-about2"]) $(id).onclick = () => $("#dlg-about").showModal();
 
 // ---------------------------------------------------------------- notes
@@ -832,6 +833,18 @@ if (first.startsWith("topic-") && TOPICS[first.slice(6)]) { $("#f-topic").value 
 if (first && P.some((p) => p.id === first)) openProblem(first);
 else if (!first.startsWith("notes-") && !first.startsWith("topic-")) renderHome(true);
 if (store.runner.type !== "none") connectRunner();
+
+// how-to popup: once per visit, right after arriving from the front page (not on auto-restarts)
+function openGuide() {
+  const off = $("#guide-off"); try { off.checked = localStorage.getItem("oppe-guide-off") === "1"; } catch (e) { /* ignore */ }
+  $("#dlg-guide").showModal();
+}
+$("#guide-off").addEventListener("change", (e) => { try { localStorage.setItem("oppe-guide-off", e.target.checked ? "1" : "0"); } catch (err) { /* ignore */ } });
+try {
+  if (localStorage.getItem("oppe-guide-off") !== "1" && !sessionStorage.getItem("oppe-guide-seen") && !sessionStorage.getItem("oppe-resume")) {
+    sessionStorage.setItem("oppe-guide-seen", "1"); setTimeout(openGuide, 400);
+  }
+} catch (e) { /* ignore */ }
 
 // touch: tap the (i) to open or close its explanation
 document.addEventListener("click", e => { const t = e.target.closest(".tip"); document.querySelectorAll(".tip.open").forEach(x => { if (x !== t) x.classList.remove("open"); }); if (t) t.classList.toggle("open"); });
