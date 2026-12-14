@@ -1,4 +1,4 @@
-import { LocalRunner, WebVMRunner, WEBVM_DEFAULTS } from "./runner.js?v=20261210a";
+import { LocalRunner, WebVMRunner, WEBVM_DEFAULTS } from "./runner.js?v=20261214a";
 import { highlight } from "./highlight.js";
 
 const P = window.PROBLEMS || [];
@@ -11,7 +11,21 @@ const TOPICS = {
   sed: ["Week 8", "sed"],
   awk: ["Week 9", "awk"],
 };
+// Hand-checked corrections where the solution only uses a tool incidentally (or an awk/sed script has no tool name in it).
+const TOPIC_FIX = {
+  "22t2-oppe2-set_1-3": "awk", "22t2-oppe2-set_1-6": "awk", "22t2-oppe2-set_1-7": "script",
+  "23t2-oppe1-set_1-1": "script", "23t2-oppe1-set_2-4": "basics",
+  "23t1-oppe2-set_2-7": "basics", "23t1-oppe2-set_2-8": "basics", "23t1-oppe2-set_1-8": "grep",
+  "23t2-oppe2-set_2-6": "script",
+  "23t3-oppe1-set_1-4": "script", "23t3-oppe1-set_2-4": "script", "vm-oppe-practice-10": "script",
+  "23t3-oppe1-set_1-5": "basics", "23t3-oppe1-set_2-5": "basics", "vm-oppe-practice-11": "basics", "vm-nppe_1.1": "basics",
+  "vm-oppe-practice-6": "grep", "vm-oppe-practice-12": "grep",
+  "23t3-oppe2-set_1-6": "grep", "23t3-oppe2-set_2-6": "grep",
+};
 function topicOf(p) {
+  if (TOPIC_FIX[p.id]) return TOPIC_FIX[p.id];
+  const q = /^vm-q-(bash|awk|grep|sed)-/.exec(p.id);
+  if (q) return q[1] === "bash" ? "script" : q[1];
   const ppa = /^vm-ppa_(\d+)\./.exec(p.id);
   if (ppa) { const w = +ppa[1]; return w <= 3 ? "basics" : w === 4 ? "grep" : w <= 7 ? "script" : w === 8 ? "sed" : "awk"; }
   const sol = p.solution || "";
