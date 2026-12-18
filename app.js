@@ -1,4 +1,4 @@
-import { LocalRunner, WebVMRunner, WEBVM_DEFAULTS } from "./runner.js?v=20261218a";
+import { LocalRunner, WebVMRunner, WEBVM_DEFAULTS } from "./runner.js?v=20261218b";
 import { highlight } from "./highlight.js";
 
 const P = window.PROBLEMS || [];
@@ -214,7 +214,7 @@ function renderList() {
   let html = "";
   for (const G of groups) {
     const solved = G.items.filter((p) => store.done[p.id]).length;
-    const closed = !searching && store.collapsed[G.name] && !G.items.some((p) => p.id === current);
+    const closed = !searching && !!store.collapsed[G.name];
     html += `<div class="group ${closed ? "closed" : ""}" data-group="${esc(G.name)}" role="button" tabindex="0" aria-expanded="${!closed}">
       <span class="chev">▾</span><span class="gname">${esc(G.name)}</span><span class="gcount">${solved}/${G.items.length}</span></div>`;
     if (closed) continue;
@@ -251,7 +251,7 @@ function starterFor(p) { return store.code[p.id] ?? p.starter ?? ""; }
 function openProblem(id) {
   const p = P.find((x) => x.id === id);
   if (!p) return;
-  current = id; store.lastOpen = id; save();
+  current = id; store.lastOpen = id; store.collapsed[label(p)] = false; save();
   document.title = probLabel(p) + " · " + (p.term || "").toUpperCase() + " · SC OPPE practice";
   try { history.replaceState(null, "", "#" + id); } catch (e) { /* ignore */ }
   const rel = p.state === "pass";
