@@ -1,4 +1,4 @@
-import { LocalRunner, WebVMRunner, WEBVM_DEFAULTS } from "./runner.js?v=20261218b";
+import { LocalRunner, WebVMRunner, WEBVM_DEFAULTS } from "./runner.js?v=20261218c";
 import { highlight } from "./highlight.js";
 
 const P = window.PROBLEMS || [];
@@ -215,7 +215,8 @@ function renderList() {
   for (const G of groups) {
     const solved = G.items.filter((p) => store.done[p.id]).length;
     const closed = !searching && !!store.collapsed[G.name];
-    html += `<div class="group ${closed ? "closed" : ""}" data-group="${esc(G.name)}" role="button" tabindex="0" aria-expanded="${!closed}">
+    const hasCur = G.items.some((p) => p.id === current);
+    html += `<div class="group ${closed ? "closed" : ""} ${hasCur ? "has-active" : ""}" ${hasCur && closed ? 'title="Your open problem is in this group"' : ""} data-group="${esc(G.name)}" role="button" tabindex="0" aria-expanded="${!closed}">
       <span class="chev">▾</span><span class="gname">${esc(G.name)}</span><span class="gcount">${solved}/${G.items.length}</span></div>`;
     if (closed) continue;
     for (const p of G.items) {
@@ -251,7 +252,7 @@ function starterFor(p) { return store.code[p.id] ?? p.starter ?? ""; }
 function openProblem(id) {
   const p = P.find((x) => x.id === id);
   if (!p) return;
-  current = id; store.lastOpen = id; store.collapsed[label(p)] = false; save();
+  current = id; store.lastOpen = id; save();
   document.title = probLabel(p) + " · " + (p.term || "").toUpperCase() + " · SC OPPE practice";
   try { history.replaceState(null, "", "#" + id); } catch (e) { /* ignore */ }
   const rel = p.state === "pass";

@@ -586,3 +586,8 @@ a.homebtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px;
 #dlg-guide .steps ul { margin: 4px 0; padding-left: 18px; }
 #dlg-guide .guide-skip { margin-top: 14px; color: var(--muted); font-size: 13px; }
 .guidebtn { display: inline-flex; align-items: center; justify-content: center; width: 34px; min-width: 34px; padding: 0; color: var(--accent); }
+
+/* group that holds the open problem: accent it, most visibly when the group is minimised */
+#list .group.has-active .gname { color: var(--accent); }
+#list .group.has-active.closed { box-shadow: inset 3px 0 0 var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); color: var(--text); }
+#list .group.has-active.closed .gname::after { content: " \25CF open"; color: var(--accent); font-weight: 400; text-transform: none; letter-spacing: 0; }
