@@ -1,7 +1,7 @@
 # System Commands OPPE practice
 
-A static practice site for the IITM BS *System Commands* course: 126 OPPE problems
-(22T2, 22T3, 23T1, 23T2, 23T3, 25T2, from [hashkrish/se2001-notes](https://github.com/hashkrish/se2001-notes))
+A static practice site for the IITM BS *System Commands* course: 149 OPPE problems
+(22T2, 22T3, 23T1, 23T2, 23T3, 25T2 from [hashkrish/se2001-notes](https://github.com/hashkrish/se2001-notes); 24T1 from [23f1002382/OPPE1_SystemCommands_Jan2024](https://github.com/23f1002382/OPPE1_SystemCommands_Jan2024); 22T1, 24T2 and 25T3 are recreated from papers shared by students, with my own wording, tests and solutions)
 and 57 input/output questions from the course VM (OPPE practice, NPPE, week-wise PPAs, sed/awk/grep/bash sets).
 Made by Vaikunthavaasan. Code and progress are saved in your browser (localStorage); use Export/Import to back them up.
 
@@ -20,7 +20,7 @@ Your progress and code stay in your browser. Use **Export** now and then to keep
 
 ## Features
 
-- 183 problems with a topic tag (course weeks), filters for failed / unsolved problems, and a random-unsolved button
+- 206 problems with a topic tag (course weeks), filters for failed / unsolved problems, and a random-unsolved button
 - Exam mode: random problems, countdown, no reference solution until you finish
 - Short concept notes per topic (written for this site)
 - Run your answer against public and private tests, or against your own input and compare with the reference

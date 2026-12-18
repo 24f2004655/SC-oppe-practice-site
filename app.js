@@ -1,4 +1,4 @@
-import { LocalRunner, WebVMRunner, WEBVM_DEFAULTS } from "./runner.js?v=20261214a";
+import { LocalRunner, WebVMRunner, WEBVM_DEFAULTS } from "./runner.js?v=20261218a";
 import { highlight } from "./highlight.js";
 
 const P = window.PROBLEMS || [];
@@ -21,6 +21,12 @@ const TOPIC_FIX = {
   "23t3-oppe1-set_1-5": "basics", "23t3-oppe1-set_2-5": "basics", "vm-oppe-practice-11": "basics", "vm-nppe_1.1": "basics",
   "vm-oppe-practice-6": "grep", "vm-oppe-practice-12": "grep",
   "23t3-oppe2-set_1-6": "grep", "23t3-oppe2-set_2-6": "grep",
+  "25t3-oppe-1.1": "basics", "25t3-oppe-2.1": "basics", "25t3-oppe-1.2": "grep", "25t3-oppe-2.2": "grep",
+  "25t3-oppe-1.3": "script", "25t3-oppe-2.3": "script",
+  "24t1-oppe1-s1-1": "basics", "24t1-oppe1-s1-2": "basics", "24t1-oppe1-s1-3": "grep", "24t1-oppe1-s1-4": "grep",
+  "24t1-oppe1-s2-1": "script", "24t1-oppe1-s2-2": "script",
+  "24t2-oppe-2": "grep", "24t2-oppe-3": "grep",
+  "22t1-oppe1-q3": "basics", "22t1-oppe1-q4": "script",
 };
 function topicOf(p) {
   if (TOPIC_FIX[p.id]) return TOPIC_FIX[p.id];
@@ -169,7 +175,7 @@ const probLabel = (p) => (p.section ? p.section + " · " : "") + p.title;
 let current = null;
 
 function fillTermFilter() {
-  const terms = [...new Set(P.map((p) => p.term))];
+  const terms = [...new Set(P.map((p) => p.term))].sort((x, y) => (x === "vm") - (y === "vm") || (x < y ? -1 : x > y ? 1 : 0));
   $("#f-term").innerHTML = '<option value="">All sets</option>' + terms.map((t) => `<option value="${t}">${termName(t)}</option>`).join("");
 }
 
