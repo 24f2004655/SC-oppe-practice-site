@@ -1,4 +1,4 @@
-import { LocalRunner, WebVMRunner, WEBVM_DEFAULTS } from "./runner.js?v=20261218c";
+import { LocalRunner, WebVMRunner, WEBVM_DEFAULTS } from "./runner.js?v=20261218d";
 import { highlight } from "./highlight.js";
 
 const P = window.PROBLEMS || [];
@@ -28,8 +28,10 @@ const TOPIC_FIX = {
   "24t2-oppe-2": "grep", "24t2-oppe-3": "grep",
   "22t1-oppe1-q3": "basics", "22t1-oppe1-q4": "script",
 };
+const CLS_TOPIC = { W1: "basics", W2: "basics", W3: "basics", W4: "grep", W5: "script", W6: "script", W7: "sed", W8: "sed", W9: "awk", W10: "awk" };
 function topicOf(p) {
   if (TOPIC_FIX[p.id]) return TOPIC_FIX[p.id];
+  if (p.term === "cls" && CLS_TOPIC[p.week]) return CLS_TOPIC[p.week];
   const q = /^vm-q-(bash|awk|grep|sed)-/.exec(p.id);
   if (q) return q[1] === "bash" ? "script" : q[1];
   const ppa = /^vm-ppa_(\d+)\./.exec(p.id);

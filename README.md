@@ -20,7 +20,7 @@ Your progress and code stay in your browser. Use **Export** now and then to keep
 
 ## Features
 
-- 206 problems with a topic tag (course weeks), filters for failed / unsolved problems, and a random-unsolved button
+- 263 problems (incl. 57 classroom GDB, W1 to W10) with a topic tag (course weeks), filters for failed / unsolved problems, and a random-unsolved button
 - Exam mode: random problems, countdown, no reference solution until you finish
 - Short concept notes per topic (written for this site)
 - Run your answer against public and private tests, or against your own input and compare with the reference
